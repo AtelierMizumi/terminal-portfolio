@@ -1,5 +1,6 @@
 "use client";
 
+import { PORTFOLIO } from "@/config/portfolio.config";
 import {
   ChevronRight,
   Code,
@@ -12,7 +13,6 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import React, { useState } from "react";
-import { PORTFOLIO } from "@/config/portfolio.config";
 
 interface FileManagerProps {
   className?: string;
@@ -73,7 +73,12 @@ const FILE_SYSTEM: Record<string, any> = {
       name: post.name,
       type: "link",
       url: post.url,
-      icon: i === 0 ? <FileHeart className="w-5 h-5 text-pink-400" /> : <FileText className="w-5 h-5 text-gray-300" />
+      icon:
+        i === 0 ? (
+          <FileHeart className="w-5 h-5 text-pink-400" />
+        ) : (
+          <FileText className="w-5 h-5 text-gray-300" />
+        ),
     })),
   },
   "~/Pictures": {
@@ -129,14 +134,17 @@ const FILE_SYSTEM: Record<string, any> = {
   "~/Projects": {
     name: "Projects",
     type: "folder",
-    children: PORTFOLIO.githubProjects.map(p => ({
+    children: PORTFOLIO.githubProjects.map((p) => ({
       id: p.id,
       name: p.name,
       type: "link",
       url: p.url,
-      icon: p.id === "p-github-profile" 
-        ? <ExternalLink className="w-10 h-10 text-purple-400" />
-        : <Folder className="w-10 h-10 text-cyan-400" />
+      icon:
+        p.id === "p-github-profile" ? (
+          <ExternalLink className="w-10 h-10 text-purple-400" />
+        ) : (
+          <Folder className="w-10 h-10 text-cyan-400" />
+        ),
     })),
   },
 };

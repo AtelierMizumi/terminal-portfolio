@@ -1,9 +1,9 @@
 "use client";
 
+import { useWindowStore } from "@/store/windowStore";
 import { animate } from "animejs";
 import type React from "react";
 import { useCallback, useEffect, useRef } from "react";
-import { useWindowStore } from "@/store/windowStore";
 import { useWobbleEffect } from "./window-wobble-provider";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -43,28 +43,6 @@ export const Window: React.FC<WindowProps> = ({ id, children }) => {
   const liveSize = useRef({ w: win?.width ?? 600, h: win?.height ?? 400 });
   const wobbleAnimFrame = useRef<number | null>(null);
 
-  // Keep live refs synced with store (e.g. after maximize/restore)
-  useEffect(() => {
-    if (!win) return;
-    livePos.current = { x: win.x, y: win.y };
-    liveSize.current = { w: win.width, h: win.height };
-    applyTransform();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [win?.x, win?.y, win?.width, win?.height, win?.state]);
-
-  // Mount open-animation
-  useEffect(() => {
-    if (!windowRef.current) return;
-    animate(windowRef.current, {
-      opacity: [0, 1],
-      scale: [0.92, 1],
-      duration: 250,
-      easing: "easeOutQuad",
-    });
-  // Only run once on mount
-  // biome-ignore lint/correctness/useExhaustiveDependencies: animation runs only on mount
-  }, []);
-
   // ── Apply Transform to DOM directly (no React state) ──────────────────────
   const applyTransform = useCallback(() => {
     const el = windowRef.current;
@@ -76,9 +54,29 @@ export const Window: React.FC<WindowProps> = ({ id, children }) => {
     el.style.height = `${h}px`;
   }, []);
 
+  // Keep live refs synced with store (e.g. after maximize/restore)
+  useEffect(() => {
+    if (!win) return;
+    livePos.current = { x: win.x, y: win.y };
+    liveSize.current = { w: win.width, h: win.height };
+    applyTransform();
+  }, [win, applyTransform]);
+
+  // Mount open-animation
+  useEffect(() => {
+    if (!windowRef.current) return;
+    animate(windowRef.current, {
+      opacity: [0, 1],
+      scale: [0.92, 1],
+      duration: 250,
+      easing: "easeOutQuad",
+    });
+  }, []);
+
   // ── Drag ──────────────────────────────────────────────────────────────────
   const onHeaderPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      if ((e.target as HTMLElement).closest("button")) return;
       if (!win || win.state === "maximized") return;
       e.currentTarget.setPointerCapture(e.pointerId);
       isDragging.current = true;
@@ -99,10 +97,7 @@ export const Window: React.FC<WindowProps> = ({ id, children }) => {
       const dx = e.clientX - dragOrigin.current.px;
       const dy = e.clientY - dragOrigin.current.py;
       livePos.current.x = dragOrigin.current.wx + dx;
-      livePos.current.y = Math.max(
-        TOPBAR_HEIGHT,
-        dragOrigin.current.wy + dy,
-      );
+      livePos.current.y = Math.max(TOPBAR_HEIGHT, dragOrigin.current.wy + dy);
 
       if (rafId.current !== null) cancelAnimationFrame(rafId.current);
       rafId.current = requestAnimationFrame(applyTransform);
@@ -117,12 +112,12 @@ export const Window: React.FC<WindowProps> = ({ id, children }) => {
       cancelAnimationFrame(rafId.current);
       rafId.current = null;
     }
-    
+
     // Snap zones
     const x = livePos.current.x;
     const y = livePos.current.y;
     const WIN_W = win?.width || 0;
-    
+
     if (y <= TOPBAR_HEIGHT + 8 && win?.isMaximizable) {
       // Snap Top (Maximize)
       if (win.state !== "maximized") {
@@ -131,11 +126,19 @@ export const Window: React.FC<WindowProps> = ({ id, children }) => {
     } else if (x <= 8 && win?.isResizable) {
       // Snap Left Half
       commitPosition(id, 0, TOPBAR_HEIGHT);
-      commitSize(id, window.innerWidth / 2, window.innerHeight - TOPBAR_HEIGHT - 48); // 48 is taskbar
+      commitSize(
+        id,
+        window.innerWidth / 2,
+        window.innerHeight - TOPBAR_HEIGHT - 48,
+      ); // 48 is taskbar
     } else if (x + WIN_W >= window.innerWidth - 8 && win?.isResizable) {
       // Snap Right Half
       commitPosition(id, window.innerWidth / 2, TOPBAR_HEIGHT);
-      commitSize(id, window.innerWidth / 2, window.innerHeight - TOPBAR_HEIGHT - 48);
+      commitSize(
+        id,
+        window.innerWidth / 2,
+        window.innerHeight - TOPBAR_HEIGHT - 48,
+      );
     } else {
       commitPosition(id, x, y);
     }
@@ -229,18 +232,7 @@ export const Window: React.FC<WindowProps> = ({ id, children }) => {
   const handleClose = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
-      const el = windowRef.current;
-      if (el) {
-        animate(el, {
-          opacity: [1, 0],
-          scale: [1, 0.9],
-          duration: 180,
-          easing: "easeInQuad",
-          complete: () => closeWindow(id),
-        });
-      } else {
-        closeWindow(id);
-      }
+      closeWindow(id);
     },
     [id, closeWindow],
   );
@@ -249,18 +241,7 @@ export const Window: React.FC<WindowProps> = ({ id, children }) => {
   const handleMinimize = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
-      const el = windowRef.current;
-      if (el) {
-        animate(el, {
-          translateY: [0, 20],
-          opacity: [1, 0],
-          duration: 220,
-          easing: "easeInQuad",
-          complete: () => minimizeWindow(id),
-        });
-      } else {
-        minimizeWindow(id);
-      }
+      minimizeWindow(id);
     },
     [id, minimizeWindow],
   );
@@ -326,24 +307,27 @@ export const Window: React.FC<WindowProps> = ({ id, children }) => {
         onDoubleClick={win.isMaximizable ? handleMaximize : undefined}
       >
         {/* Traffic lights */}
-        <div className="flex gap-1.5 items-center">
-          {win.isMinimizable !== false && (
-            <button
-              type="button"
-              className="w-3 h-3 rounded-full bg-[#ff5f57] hover:brightness-90 active:scale-90 transition-all flex items-center justify-center group"
-              onClick={handleClose}
-              title="Close"
-            >
-              <span className="opacity-0 group-hover:opacity-100 text-black text-[8px] leading-none">
-                ×
-              </span>
-            </button>
-          )}
+        <div
+          className="flex gap-1.5 items-center z-20"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            className="w-3 h-3 rounded-full bg-[#ff5f57] hover:brightness-90 active:scale-90 transition-all flex items-center justify-center group"
+            onClick={handleClose}
+            onPointerDown={(e) => e.stopPropagation()}
+            title="Close"
+          >
+            <span className="opacity-0 group-hover:opacity-100 text-black text-[8px] leading-none">
+              ×
+            </span>
+          </button>
           {win.isMinimizable && (
             <button
               type="button"
               className="w-3 h-3 rounded-full bg-[#febc2e] hover:brightness-90 active:scale-90 transition-all flex items-center justify-center group"
               onClick={handleMinimize}
+              onPointerDown={(e) => e.stopPropagation()}
               title="Minimize"
             >
               <span className="opacity-0 group-hover:opacity-100 text-black text-[8px] leading-none">
@@ -356,6 +340,7 @@ export const Window: React.FC<WindowProps> = ({ id, children }) => {
               type="button"
               className="w-3 h-3 rounded-full bg-[#28c840] hover:brightness-90 active:scale-90 transition-all flex items-center justify-center group"
               onClick={handleMaximize}
+              onPointerDown={(e) => e.stopPropagation()}
               title={win.state === "maximized" ? "Restore" : "Maximize"}
             >
               <span className="opacity-0 group-hover:opacity-100 text-black text-[8px] leading-none">

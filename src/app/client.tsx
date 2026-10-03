@@ -1,9 +1,9 @@
 "use client";
 
-import { AudioVisualizerProvider } from "@/contexts/AudioVisualizerContext";
 import { AchievementProvider } from "@/contexts/AchievementContext";
-import { useWindowStore } from "@/store/windowStore";
+import { AudioVisualizerProvider } from "@/contexts/AudioVisualizerContext";
 import { useDesktopStore } from "@/store/desktopStore";
+import { useWindowStore } from "@/store/windowStore";
 import type { AppComponentType } from "@/store/windowStore";
 import { animate, createScope } from "animejs";
 import { motion } from "framer-motion";
@@ -23,9 +23,11 @@ import { ArchMenu } from "../components/ArchMenu";
 import BackgroundSelector from "../components/BackgroundSelector";
 import { DesktopIcon } from "../components/DesktopIcon";
 import { GamesExplorer } from "../components/GamesExplorer";
+import type { GameItem } from "../components/GamesExplorer";
 import MusicPlayer from "../components/MusicPlayer";
 import { TopBar } from "../components/TopBar";
 import { Window, WindowManager } from "../components/WindowManager";
+import { RainEffect } from "../components/effects/RainEffect";
 import { ThemeProvider } from "../components/theme-provider";
 import { WobbleProvider } from "../components/window-wobble-provider";
 
@@ -37,6 +39,15 @@ const SnakeGame = dynamic(() => import("../components/games/SnakeGame"), {
 const TetrisGame = dynamic(() => import("../components/games/TetrisGame"), {
   ssr: false,
 });
+const FlappyBirdGame = dynamic(
+  () =>
+    import("../components/games/FlappyBirdGame").then((m) => m.FlappyBirdGame),
+  { ssr: false },
+);
+const Game2048 = dynamic(
+  () => import("../components/games/Game2048").then((m) => m.Game2048),
+  { ssr: false },
+);
 const AboutWindow = dynamic(() => import("../components/AboutWindow"), {
   ssr: false,
 });
@@ -71,7 +82,15 @@ const AppContent: React.FC<{
   backgrounds: string[];
   currentBackground: string;
   onSelectBackground: (path: string) => void;
-}> = ({ component, meta, backgrounds, currentBackground, onSelectBackground }) => {
+  onGameLaunch: (game: GameItem) => void;
+}> = ({
+  component,
+  meta,
+  backgrounds,
+  currentBackground,
+  onSelectBackground,
+  onGameLaunch,
+}) => {
   switch (component) {
     case "terminal":
       return <Terminal className="h-full" />;
@@ -92,14 +111,19 @@ const AppContent: React.FC<{
         />
       );
     case "game": {
+      if (meta?.isExplorer) {
+        return <GamesExplorer onGameLaunch={onGameLaunch} className="h-full" />;
+      }
       const gameId = meta?.gameId as string | undefined;
       if (gameId === "tetris") return <TetrisGame className="h-full" />;
       if (gameId === "snake") return <SnakeGame className="h-full" />;
+      if (gameId === "flappy-bird")
+        return <FlappyBirdGame className="h-full" />;
+      if (gameId === "2048") return <Game2048 className="h-full" />;
       return (
         <div className="w-full h-full flex items-center justify-center bg-gray-800">
           <div className="text-center">
             <div className="text-4xl mb-4">
-              {gameId === "flappy-bird" && "🐦"}
               {gameId === "mario" && "🍄"}
               {gameId === "chess" && "♟️"}
             </div>
@@ -118,14 +142,17 @@ const AppContent: React.FC<{
 
 // ─── Default window sizes per component type ──────────────────────────────────
 
-const DEFAULT_SIZES: Record<AppComponentType, { width: number; height: number }> = {
+const DEFAULT_SIZES: Record<
+  AppComponentType,
+  { width: number; height: number }
+> = {
   terminal: { width: 620, height: 420 },
   music: { width: 400, height: 550 },
   about: { width: 480, height: 600 },
   resume: { width: 520, height: 650 },
   files: { width: 800, height: 550 },
   backgroundSelector: { width: 500, height: 420 },
-  game: { width: 500, height: 540 },
+  game: { width: 680, height: 480 },
 };
 
 // ─── Client ───────────────────────────────────────────────────────────────────
@@ -136,16 +163,17 @@ export const Client: React.FC = () => {
   const openWindow = useWindowStore((s) => s.openWindow);
 
   // ── Desktop store ─────────────────────────────────────────────────────────
-  const currentBackground = useDesktopStore(s => s.currentBackground);
-  const backgroundIndex = useDesktopStore(s => s.backgroundIndex);
-  const isVideoBackground = useDesktopStore(s => s.isVideoBackground);
-  const setBackground = useDesktopStore(s => s.setBackground);
+  const currentBackground = useDesktopStore((s) => s.currentBackground);
+  const backgroundIndex = useDesktopStore((s) => s.backgroundIndex);
+  const isVideoBackground = useDesktopStore((s) => s.isVideoBackground);
+  const setBackground = useDesktopStore((s) => s.setBackground);
 
   // ── Local UI state (non-window) ───────────────────────────────────────────
   const [archMenuOpen, setArchMenuOpen] = useState(false);
-  const [gamesExplorerOpen, setGamesExplorerOpen] = useState(false);
   const [isBooting, setIsBooting] = useState(true);
-  const [coffees, setCoffees] = useState<{ id: string; x: number; y: number }[]>([]);
+  const [coffees, setCoffees] = useState<
+    { id: string; x: number; y: number }[]
+  >([]);
   const [isRaining, setIsRaining] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -169,11 +197,14 @@ export const Client: React.FC = () => {
     [],
   );
 
-  const handleSetBackground = useCallback((path: string) => {
-    const isVideo = path.endsWith(".mp4") || path.endsWith(".webm");
-    const index = backgrounds.indexOf(path);
-    setBackground(path, index !== -1 ? index : 0, isVideo);
-  }, [backgrounds, setBackground]);
+  const handleSetBackground = useCallback(
+    (path: string) => {
+      const isVideo = path.endsWith(".mp4") || path.endsWith(".webm");
+      const index = backgrounds.indexOf(path);
+      setBackground(path, index !== -1 ? index : 0, isVideo);
+    },
+    [backgrounds, setBackground],
+  );
 
   const cycleBackground = useCallback(() => {
     const next = (backgroundIndex + 1) % backgrounds.length;
@@ -192,9 +223,20 @@ export const Client: React.FC = () => {
     ) => {
       const { width, height } = {
         ...DEFAULT_SIZES[component],
-        // Override game size for tetris
         ...(component === "game" && meta?.gameId === "tetris"
           ? { width: 450, height: 640 }
+          : {}),
+        ...(component === "game" && meta?.gameId === "snake"
+          ? { width: 480, height: 520 }
+          : {}),
+        ...(component === "game" && meta?.gameId === "flappy-bird"
+          ? { width: 400, height: 520 }
+          : {}),
+        ...(component === "game" && meta?.gameId === "2048"
+          ? { width: 380, height: 500 }
+          : {}),
+        ...(component === "game" && meta?.isExplorer
+          ? { width: 680, height: 480 }
           : {}),
       };
       const offsetX = Math.floor(Math.random() * 80);
@@ -214,22 +256,39 @@ export const Client: React.FC = () => {
   );
 
   // ── Convenience openers ───────────────────────────────────────────────────
-  const createTerminal = useCallback(() => openApp("terminal", "Terminal"), [openApp]);
-  const openMusicPlayer = useCallback(() => openApp("music", "Music Player"), [openApp]);
-  const openAboutWindow = useCallback(() => openApp("about", "About Me"), [openApp]);
-  const openResumeWindow = useCallback(() => openApp("resume", "Resume"), [openApp]);
-  const openFileManager = useCallback(() => openApp("files", "File Manager"), [openApp]);
+  const createTerminal = useCallback(
+    () => openApp("terminal", "Terminal"),
+    [openApp],
+  );
+  const openMusicPlayer = useCallback(
+    () => openApp("music", "Music Player"),
+    [openApp],
+  );
+  const openAboutWindow = useCallback(
+    () => openApp("about", "About Me"),
+    [openApp],
+  );
+  const openResumeWindow = useCallback(
+    () => openApp("resume", "Resume"),
+    [openApp],
+  );
+  const openFileManager = useCallback(
+    () => openApp("files", "File Manager"),
+    [openApp],
+  );
   const openBackgroundSelector = useCallback(
     () => openApp("backgroundSelector", "Background Selector"),
     [openApp],
   );
+  const openGamesExplorer = useCallback(
+    () => openApp("game", "Games Explorer", { isExplorer: true }),
+    [openApp],
+  );
 
   // ── Game launch (from GamesExplorer) ─────────────────────────────────────
-  // biome-ignore lint/suspicious/noExplicitAny: GameItem type from GamesExplorer
   const handleGameLaunch = useCallback(
-    (game: any) => {
+    (game: GameItem) => {
       openApp("game", game.name, { gameId: game.id });
-      setGamesExplorerOpen(false);
     },
     [openApp],
   );
@@ -252,9 +311,10 @@ export const Client: React.FC = () => {
   // ── Terminal custom events (open app, easter eggs) ────────────────────────
   useEffect(() => {
     const handleOpenApp = (e: Event) => {
-      const { app } = (e as CustomEvent).detail ?? {};
+      const { app, gameId, title } = (e as CustomEvent).detail ?? {};
       if (app === "music") openMusicPlayer();
-      else if (app === "games") setGamesExplorerOpen(true);
+      else if (app === "games") openGamesExplorer();
+      else if (app === "game") openApp("game", title ?? "Game", { gameId });
       else if (app === "about") openAboutWindow();
       else if (app === "resume") openResumeWindow();
       else if (app === "files") openFileManager();
@@ -280,7 +340,15 @@ export const Client: React.FC = () => {
       window.removeEventListener("terminal-open-app", handleOpenApp);
       window.removeEventListener("terminal-easter-egg", handleEasterEgg);
     };
-  }, [openMusicPlayer, openAboutWindow, openResumeWindow, openFileManager, setBackground]);
+  }, [
+    openMusicPlayer,
+    openGamesExplorer,
+    openApp,
+    openAboutWindow,
+    openResumeWindow,
+    openFileManager,
+    handleSetBackground,
+  ]);
 
   // ── Desktop parallax ──────────────────────────────────────────────────────
   useEffect(() => {
@@ -295,6 +363,7 @@ export const Client: React.FC = () => {
   }, []);
 
   // ── Open default terminal on first load ───────────────────────────────────
+  // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally run once on mount
   useEffect(() => {
     openWindow({
       id: "terminal-default",
@@ -305,8 +374,6 @@ export const Client: React.FC = () => {
       width: DEFAULT_SIZES.terminal.width,
       height: DEFAULT_SIZES.terminal.height,
     });
-    // Only run once
-    // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally run once
   }, []);
 
   useEffect(() => setMounted(true), []);
@@ -321,171 +388,160 @@ export const Client: React.FC = () => {
         <ThemeProvider>
           <WobbleProvider>
             <WindowManager>
-              {isBooting && <BootScreen onComplete={() => setIsBooting(false)} />}
-
-            <div
-              ref={clientRef}
-              className="relative w-screen h-screen overflow-hidden bg-background"
-            >
-              {/* ── Background ─────────────────────────────────────────── */}
-              <div
-                ref={backgroundRef}
-                className="absolute inset-0 transition-transform duration-75 ease-out will-change-transform scale-105"
-              >
-                {isVideoBackground ? (
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    className="absolute inset-0 w-full h-full object-cover"
-                    style={{ filter: "brightness(0.8)" }}
-                  >
-                    <source src={currentBackground} type="video/mp4" />
-                  </video>
-                ) : (
-                  <div
-                    className="absolute inset-0 bg-cover bg-center transition-all duration-500"
-                    style={{ backgroundImage: `url('${currentBackground}')` }}
-                  />
-                )}
-              </div>
-
-              {/* ── Rain Overlay ────────────────────────────────────────── */}
-              {isRaining && (
-                <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
-                  <div
-                    className="w-full h-full opacity-40 mix-blend-screen"
-                    style={{
-                      backgroundImage:
-                        "url('https://media.giphy.com/media/Il9f7ZhytEiI0/giphy.gif')",
-                      backgroundSize: "cover",
-                    }}
-                  />
-                  <div className="absolute inset-0 bg-[#1e1e2e]/20 mix-blend-multiply" />
-                </div>
+              {isBooting && (
+                <BootScreen onComplete={() => setIsBooting(false)} />
               )}
 
-              {/* ── Easter Egg: Draggable Coffees ───────────────────────── */}
-              {coffees.map((coffee) => (
-                <motion.div
-                  key={coffee.id}
-                  drag
-                  dragMomentum={false}
-                  initial={{ opacity: 0, scale: 0.5, x: coffee.x, y: coffee.y }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  whileHover={{ scale: 1.1 }}
-                  whileDrag={{ scale: 1.2, cursor: "grabbing" }}
-                  className="absolute z-50 cursor-grab drop-shadow-lg"
+              <div
+                ref={clientRef}
+                className="relative w-screen h-screen overflow-hidden bg-background"
+              >
+                {/* ── Background ─────────────────────────────────────────── */}
+                <div
+                  ref={backgroundRef}
+                  className="absolute inset-0 transition-transform duration-75 ease-out will-change-transform scale-105"
                 >
-                  <div className="bg-[#1e1e2e]/80 backdrop-blur-md p-3 rounded-2xl border border-white/10 shadow-xl flex flex-col items-center gap-1 group">
-                    <Coffee className="w-8 h-8 text-[#f5c2e7] group-hover:text-[#f38ba8] transition-colors" />
-                    <span className="text-[10px] text-gray-400 font-mono">
-                      Lofi Fuel
-                    </span>
-                  </div>
-                </motion.div>
-              ))}
-
-              {/* ── Desktop Icons ────────────────────────────────────────── */}
-              <div className="absolute inset-x-8 inset-y-16 pointer-events-none">
-                <div className="pointer-events-auto h-full flex flex-col gap-8 flex-wrap content-start">
-                  <DesktopIcon
-                    icon={<TerminalIcon size={24} />}
-                    label="Terminal"
-                    onClick={createTerminal}
-                    x={0}
-                    y={0}
-                  />
-                  <DesktopIcon
-                    icon={<Music size={24} />}
-                    label="Music"
-                    onClick={openMusicPlayer}
-                    x={0}
-                    y={0}
-                  />
-                  <DesktopIcon
-                    icon={<Gamepad2 size={24} />}
-                    label="Games"
-                    onClick={() => setGamesExplorerOpen(true)}
-                    x={0}
-                    y={0}
-                  />
-                  <DesktopIcon
-                    icon={<User size={24} />}
-                    label="About"
-                    onClick={openAboutWindow}
-                    x={0}
-                    y={0}
-                  />
-                  <DesktopIcon
-                    icon={<FileText size={24} />}
-                    label="Resume"
-                    onClick={openResumeWindow}
-                    x={0}
-                    y={0}
-                  />
-                  <DesktopIcon
-                    icon={<FolderOpen size={24} />}
-                    label="Files"
-                    onClick={openFileManager}
-                    x={0}
-                    y={0}
-                  />
+                  {isVideoBackground ? (
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      className="absolute inset-0 w-full h-full object-cover"
+                      style={{ filter: "brightness(0.8)" }}
+                    >
+                      <source src={currentBackground} type="video/mp4" />
+                    </video>
+                  ) : (
+                    <div
+                      className="absolute inset-0 bg-cover bg-center transition-all duration-500"
+                      style={{ backgroundImage: `url('${currentBackground}')` }}
+                    />
+                  )}
                 </div>
+
+                {/* ── Rain Overlay ────────────────────────────────────────── */}
+                {isRaining && <RainEffect />}
+
+                {/* ── Easter Egg: Draggable Coffees ───────────────────────── */}
+                {coffees.map((coffee) => (
+                  <motion.div
+                    key={coffee.id}
+                    drag
+                    dragMomentum={false}
+                    initial={{
+                      opacity: 0,
+                      scale: 0.5,
+                      x: coffee.x,
+                      y: coffee.y,
+                    }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    whileHover={{ scale: 1.1 }}
+                    whileDrag={{ scale: 1.2, cursor: "grabbing" }}
+                    className="absolute z-50 cursor-grab drop-shadow-lg"
+                  >
+                    <div className="bg-[#1e1e2e]/80 backdrop-blur-md p-3 rounded-2xl border border-white/10 shadow-xl flex flex-col items-center gap-1 group">
+                      <Coffee className="w-8 h-8 text-[#f5c2e7] group-hover:text-[#f38ba8] transition-colors" />
+                      <span className="text-[10px] text-gray-400 font-mono">
+                        Lofi Fuel
+                      </span>
+                    </div>
+                  </motion.div>
+                ))}
+
+                {/* ── Desktop Icons ────────────────────────────────────────── */}
+                <div className="absolute inset-x-8 inset-y-16 pointer-events-none">
+                  <div className="pointer-events-auto h-full flex flex-col gap-8 flex-wrap content-start">
+                    <DesktopIcon
+                      icon={<TerminalIcon size={24} />}
+                      label="Terminal"
+                      onClick={createTerminal}
+                      x={0}
+                      y={0}
+                    />
+                    <DesktopIcon
+                      icon={<Music size={24} />}
+                      label="Music"
+                      onClick={openMusicPlayer}
+                      x={0}
+                      y={0}
+                    />
+                    <DesktopIcon
+                      icon={<Gamepad2 size={24} />}
+                      label="Games"
+                      onClick={openGamesExplorer}
+                      x={0}
+                      y={0}
+                    />
+                    <DesktopIcon
+                      icon={<User size={24} />}
+                      label="About"
+                      onClick={openAboutWindow}
+                      x={0}
+                      y={0}
+                    />
+                    <DesktopIcon
+                      icon={<FileText size={24} />}
+                      label="Resume"
+                      onClick={openResumeWindow}
+                      x={0}
+                      y={0}
+                    />
+                    <DesktopIcon
+                      icon={<FolderOpen size={24} />}
+                      label="Files"
+                      onClick={openFileManager}
+                      x={0}
+                      y={0}
+                    />
+                  </div>
+                </div>
+
+                {/* ── Windows (rendered from Zustand store) ───────────────── */}
+                {windowList.map((win) => (
+                  <Window key={win.id} id={win.id}>
+                    <AppContent
+                      component={win.component}
+                      meta={win.meta}
+                      backgrounds={backgrounds}
+                      currentBackground={currentBackground}
+                      onSelectBackground={handleSetBackground}
+                      onGameLaunch={handleGameLaunch}
+                    />
+                  </Window>
+                ))}
+
+                {/* ── Top Bar & Arch Menu ──────────────────────────────────── */}
+                <TopBar
+                  onArchClick={() => {
+                    setArchMenuOpen((v) => !v);
+                    animationScope.current?.methods?.archButtonAnimation?.();
+                  }}
+                  onMusicOpen={openMusicPlayer}
+                  onBackgroundChange={cycleBackground}
+                  onBackgroundSelectorOpen={openBackgroundSelector}
+                />
+
+                <ArchMenu
+                  isOpen={archMenuOpen}
+                  onClose={() => setArchMenuOpen(false)}
+                  onTerminalOpen={createTerminal}
+                  onMusicOpen={openMusicPlayer}
+                  onGameMenuOpen={() => {
+                    openGamesExplorer();
+                    setArchMenuOpen(false);
+                  }}
+                  onAboutOpen={openAboutWindow}
+                  onResumeOpen={openResumeWindow}
+                  onFilesOpen={openFileManager}
+                />
+
+                <AmbianceOverlay />
               </div>
-
-              {/* ── Windows (rendered from Zustand store) ───────────────── */}
-              {windowList.map((win) => (
-                <Window key={win.id} id={win.id}>
-                  <AppContent
-                    component={win.component}
-                    meta={win.meta}
-                    backgrounds={backgrounds}
-                    currentBackground={currentBackground}
-                    onSelectBackground={handleSetBackground}
-                  />
-                </Window>
-              ))}
-
-              {/* ── Games Explorer ───────────────────────────────────────── */}
-              <GamesExplorer
-                isOpen={gamesExplorerOpen}
-                onClose={() => setGamesExplorerOpen(false)}
-                onGameLaunch={handleGameLaunch}
-              />
-
-              {/* ── Top Bar & Arch Menu ──────────────────────────────────── */}
-              <TopBar
-                onArchClick={() => {
-                  setArchMenuOpen((v) => !v);
-                  animationScope.current?.methods?.archButtonAnimation?.();
-                }}
-                onMusicOpen={openMusicPlayer}
-                onBackgroundChange={cycleBackground}
-                onBackgroundSelectorOpen={openBackgroundSelector}
-              />
-
-              <ArchMenu
-                isOpen={archMenuOpen}
-                onClose={() => setArchMenuOpen(false)}
-                onTerminalOpen={createTerminal}
-                onMusicOpen={openMusicPlayer}
-                onGameMenuOpen={() => {
-                  setGamesExplorerOpen(true);
-                  setArchMenuOpen(false);
-                }}
-                onAboutOpen={openAboutWindow}
-                onResumeOpen={openResumeWindow}
-                onFilesOpen={openFileManager}
-              />
-
-              <AmbianceOverlay />
-            </div>
-          </WindowManager>
-        </WobbleProvider>
-      </ThemeProvider>
+            </WindowManager>
+          </WobbleProvider>
+        </ThemeProvider>
       </AchievementProvider>
     </AudioVisualizerProvider>
   );

@@ -393,9 +393,7 @@ const Terminal: React.FC<TerminalProps> = ({ className = "" }) => {
     };
 
     // Get any resize handles from parent containers
-    const resizeHandles = document.querySelectorAll(
-      "[data-resize-handle]",
-    );
+    const resizeHandles = document.querySelectorAll("[data-resize-handle]");
 
     for (const handle of resizeHandles) {
       handle.addEventListener("mousedown", handleMouseDown);

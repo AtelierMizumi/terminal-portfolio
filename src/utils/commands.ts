@@ -67,6 +67,21 @@ export const commands: Commands = {
       "\x1b[1;36m║\x1b[0m  \x1b[1;33mopen\x1b[0m       Open app (music, games, files)  \x1b[1;36m║\x1b[0m",
     );
     terminal.writeln(
+      "\x1b[1;36m║\x1b[0m  \x1b[1;33mgames\x1b[0m      Open Games Arcade               \x1b[1;36m║\x1b[0m",
+    );
+    terminal.writeln(
+      "\x1b[1;36m║\x1b[0m  \x1b[1;33mtetris\x1b[0m     Play Tetris                     \x1b[1;36m║\x1b[0m",
+    );
+    terminal.writeln(
+      "\x1b[1;36m║\x1b[0m  \x1b[1;33msnake\x1b[0m      Play Snake                      \x1b[1;36m║\x1b[0m",
+    );
+    terminal.writeln(
+      "\x1b[1;36m║\x1b[0m  \x1b[1;33mflappy\x1b[0m     Play Flappy Bird                \x1b[1;36m║\x1b[0m",
+    );
+    terminal.writeln(
+      "\x1b[1;36m║\x1b[0m  \x1b[1;33m2048\x1b[0m       Play 2048 puzzle                \x1b[1;36m║\x1b[0m",
+    );
+    terminal.writeln(
       "\x1b[1;36m║\x1b[0m  \x1b[1;33mdate\x1b[0m       Show current date and time      \x1b[1;36m║\x1b[0m",
     );
     terminal.writeln(
@@ -120,7 +135,7 @@ export const commands: Commands = {
 
     const filename = args[0].toLowerCase();
     switch (filename) {
-      case "about.txt":
+      case "about.txt": {
         terminal.writeln("");
         terminal.writeln(
           "\x1b[1;36m  ┌──────────────────────────────────────┐\x1b[0m",
@@ -132,26 +147,33 @@ export const commands: Commands = {
           "\x1b[1;36m  └──────────────────────────────────────┘\x1b[0m",
         );
         terminal.writeln("");
-        
+
         const bioLines = PORTFOLIO.identity.bio.match(/.{1,50}(\s|$)/g) || [];
-        bioLines.forEach(line => terminal.writeln(`  ${line.trim()}`));
-        
+        for (const line of bioLines) {
+          terminal.writeln(`  ${line.trim()}`);
+        }
+
         terminal.writeln("");
-        PORTFOLIO.interests.forEach(interest => {
-          terminal.writeln(`  \x1b[1;33m${interest.emoji}\x1b[0m  ${interest.label}`);
-        });
+        for (const interest of PORTFOLIO.interests) {
+          terminal.writeln(
+            `  \x1b[1;33m${interest.emoji}\x1b[0m  ${interest.label}`,
+          );
+        }
         terminal.writeln("");
         break;
+      }
       case "contact.txt":
         terminal.writeln("");
         terminal.writeln("  \x1b[1;36mContact Information:\x1b[0m");
         terminal.writeln("  ─────────────────────────────");
-        terminal.writeln(`  \x1b[1;33mEmail:\x1b[0m    ${PORTFOLIO.contact.email}`);
         terminal.writeln(
-          `  \x1b[1;33mGitHub:\x1b[0m   ${PORTFOLIO.contact.githubUrl.replace('https://', '')}`,
+          `  \x1b[1;33mEmail:\x1b[0m    ${PORTFOLIO.contact.email}`,
         );
         terminal.writeln(
-          `  \x1b[1;33mBlog:\x1b[0m     ${PORTFOLIO.contact.blogUrl.replace('https://', '')}`,
+          `  \x1b[1;33mGitHub:\x1b[0m   ${PORTFOLIO.contact.githubUrl.replace("https://", "")}`,
+        );
+        terminal.writeln(
+          `  \x1b[1;33mBlog:\x1b[0m     ${PORTFOLIO.contact.blogUrl.replace("https://", "")}`,
         );
         terminal.writeln("");
         break;
@@ -183,13 +205,15 @@ export const commands: Commands = {
     terminal.writeln("\x1b[1;36m  My Projects\x1b[0m");
     terminal.writeln("  ═══════════════════════════════════════════════");
     terminal.writeln("");
-    PORTFOLIO.projects.forEach((proj, index) => {
-      terminal.writeln(`  \x1b[1;33m${index + 1}. ${proj.name}\x1b[0m ${proj.tag ? `\x1b[32m[${proj.tag}]\x1b[0m` : ""}`);
+    for (const [index, proj] of PORTFOLIO.projects.entries()) {
+      terminal.writeln(
+        `  \x1b[1;33m${index + 1}. ${proj.name}\x1b[0m ${proj.tag ? `\x1b[32m[${proj.tag}]\x1b[0m` : ""}`,
+      );
       terminal.writeln(`     ${proj.desc}`);
       terminal.writeln(`     \x1b[90m${proj.techStack}\x1b[0m`);
       if (proj.url) terminal.writeln(`     \x1b[34m${proj.url}\x1b[0m`);
       terminal.writeln("");
-    });
+    }
   },
 
   skills: async (terminal: Terminal) => {
@@ -197,7 +221,7 @@ export const commands: Commands = {
     terminal.writeln("\x1b[1;36m  Technical Skills\x1b[0m");
     terminal.writeln("  ═══════════════════════════════════════════════");
     terminal.writeln("");
-    
+
     const categories = [
       { label: "Languages", data: PORTFOLIO.skills.languages },
       { label: "Frontend", data: PORTFOLIO.skills.frontend },
@@ -206,11 +230,11 @@ export const commands: Commands = {
       { label: "OS & Environment", data: PORTFOLIO.skills.osEnv },
     ];
 
-    categories.forEach(cat => {
+    for (const cat of categories) {
       terminal.writeln(`  \x1b[1;33m${cat.label}:\x1b[0m`);
       terminal.writeln(`    ${cat.data.join(" • ")}`);
       terminal.writeln("");
-    });
+    }
   },
 
   contact: async (terminal: Terminal) => {
@@ -321,15 +345,52 @@ export const commands: Commands = {
     switch (app) {
       case "music":
         terminal.writeln("Opening Music Player...");
-        // Dispatch custom event to open music player
         window.dispatchEvent(
           new CustomEvent("terminal-open-app", { detail: { app: "music" } }),
         );
         break;
       case "games":
+      case "arcade":
         terminal.writeln("Opening Games Explorer...");
         window.dispatchEvent(
           new CustomEvent("terminal-open-app", { detail: { app: "games" } }),
+        );
+        break;
+      case "tetris":
+        terminal.writeln("Launching Tetris...");
+        window.dispatchEvent(
+          new CustomEvent("terminal-open-app", {
+            detail: { app: "game", gameId: "tetris", title: "Tetris" },
+          }),
+        );
+        break;
+      case "snake":
+        terminal.writeln("Launching Snake...");
+        window.dispatchEvent(
+          new CustomEvent("terminal-open-app", {
+            detail: { app: "game", gameId: "snake", title: "Snake" },
+          }),
+        );
+        break;
+      case "flappy":
+      case "flappy-bird":
+        terminal.writeln("Launching Flappy Bird...");
+        window.dispatchEvent(
+          new CustomEvent("terminal-open-app", {
+            detail: {
+              app: "game",
+              gameId: "flappy-bird",
+              title: "Flappy Bird",
+            },
+          }),
+        );
+        break;
+      case "2048":
+        terminal.writeln("Launching 2048...");
+        window.dispatchEvent(
+          new CustomEvent("terminal-open-app", {
+            detail: { app: "game", gameId: "2048", title: "2048" },
+          }),
         );
         break;
       case "about":
@@ -352,8 +413,54 @@ export const commands: Commands = {
         break;
       default:
         terminal.writeln(`Unknown app: ${app}`);
-        terminal.writeln("Available apps: music, games, about, resume, files");
+        terminal.writeln(
+          "Available apps: music, games, tetris, snake, flappy, 2048, about, resume, files",
+        );
     }
+  },
+
+  // Dedicated game launchers
+  games: async (terminal: Terminal) => {
+    terminal.writeln("Opening Games Explorer...");
+    window.dispatchEvent(
+      new CustomEvent("terminal-open-app", { detail: { app: "games" } }),
+    );
+  },
+
+  tetris: async (terminal: Terminal) => {
+    terminal.writeln("Launching Tetris... 🧱");
+    window.dispatchEvent(
+      new CustomEvent("terminal-open-app", {
+        detail: { app: "game", gameId: "tetris", title: "Tetris" },
+      }),
+    );
+  },
+
+  snake: async (terminal: Terminal) => {
+    terminal.writeln("Launching Snake... 🐍");
+    window.dispatchEvent(
+      new CustomEvent("terminal-open-app", {
+        detail: { app: "game", gameId: "snake", title: "Snake" },
+      }),
+    );
+  },
+
+  flappy: async (terminal: Terminal) => {
+    terminal.writeln("Launching Flappy Bird... 🐦");
+    window.dispatchEvent(
+      new CustomEvent("terminal-open-app", {
+        detail: { app: "game", gameId: "flappy-bird", title: "Flappy Bird" },
+      }),
+    );
+  },
+
+  "2048": async (terminal: Terminal) => {
+    terminal.writeln("Launching 2048... 🔢");
+    window.dispatchEvent(
+      new CustomEvent("terminal-open-app", {
+        detail: { app: "game", gameId: "2048", title: "2048" },
+      }),
+    );
   },
 
   // Show current date/time

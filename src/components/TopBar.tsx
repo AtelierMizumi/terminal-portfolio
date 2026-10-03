@@ -4,6 +4,7 @@ import {
   DEMO_SONGS,
   useAudioVisualizer,
 } from "@/contexts/AudioVisualizerContext";
+import { useWindowStore } from "@/store/windowStore";
 import { animate } from "animejs";
 import { format } from "date-fns";
 import { AnimatePresence, motion } from "framer-motion";
@@ -51,6 +52,11 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isMusicPlayerOpen, setIsMusicPlayerOpen] = useState(false);
+
+  const windowsObj = useWindowStore((s) => s.windows);
+  const windows = Object.values(windowsObj);
+  const focusWindow = useWindowStore((s) => s.focusWindow);
+  const minimizeWindow = useWindowStore((s) => s.minimizeWindow);
 
   // Use the enhanced theme context
   const { cycleTheme, changeAccentColor } = useTheme();
@@ -123,6 +129,30 @@ export const TopBar: React.FC<TopBarProps> = ({
               className="w-5 h-5 object-contain"
             />
           </button>
+
+          {/* Opened Windows */}
+          <div className="ml-4 flex items-center space-x-2 overflow-x-auto max-w-[400px] no-scrollbar">
+            {windows.map((win) => (
+              <button
+                key={win.id}
+                className={`px-3 py-1 text-xs font-medium rounded-md flex items-center max-w-[150px] transition-colors truncate
+                  ${
+                    win.state !== "minimized"
+                      ? "bg-white/20 text-white border-b-2 border-cyan-400"
+                      : "bg-white/5 text-gray-400 hover:bg-white/10"
+                  }`}
+                onClick={() => {
+                  if (win.state === "minimized") {
+                    focusWindow(win.id);
+                  } else {
+                    minimizeWindow(win.id);
+                  }
+                }}
+              >
+                <span className="truncate">{win.title}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Middle section - Date and Music */}

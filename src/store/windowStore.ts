@@ -68,8 +68,7 @@ function nextFocusId(
     (w) => w.id !== excludeId && w.state !== "minimized",
   );
   if (!visible.length) return null;
-  return visible.reduce((best, w) => (w.zIndex > best.zIndex ? w : best))
-    .id;
+  return visible.reduce((best, w) => (w.zIndex > best.zIndex ? w : best)).id;
 }
 
 // ─── Store ────────────────────────────────────────────────────────────────────
@@ -221,7 +220,12 @@ export const useWindowStore = create<WindowManagerStore>((set, get) => ({
             ...win,
             state: "maximized",
             zIndex: z,
-            preMaxState: { x: win.x, y: win.y, width: win.width, height: win.height },
+            preMaxState: {
+              x: win.x,
+              y: win.y,
+              width: win.width,
+              height: win.height,
+            },
             x: 0,
             y: 48, // account for TopBar height
             width: screenWidth,

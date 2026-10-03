@@ -5,7 +5,8 @@ export const PORTFOLIO = {
     role: "CS Student @ VKU, Vietnam",
     avatar: "🎨",
     bio: "A Computer Science student passionate about Linux ricing, building custom keyboards with ZMK firmware, and crafting beautiful web experiences. I run CachyOS with KDE Plasma and enjoy tinkering with NixOS configurations.",
-    shortBio: "CS student at VKU • Linux enthusiast • Keyboard builder • MiSide fan",
+    shortBio:
+      "CS student at VKU • Linux enthusiast • Keyboard builder • MiSide fan",
   },
   system: {
     user: "thuanc177@cachyos",

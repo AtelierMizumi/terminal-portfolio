@@ -1,52 +1,61 @@
 "use client";
 
-import { useTimeAmbiance } from "@/hooks/useTimeAmbiance";
+import { PORTFOLIO } from "@/config/portfolio.config";
 import { AnimatePresence, motion } from "framer-motion";
 import type React from "react";
-import { useEffect, useState } from "react";
-import useSound from "use-sound";
+import { useCallback, useEffect, useState } from "react";
 
 interface BootScreenProps {
   onComplete: () => void;
 }
 
-const BootScreen: React.FC<BootScreenProps> = ({ onComplete }) => {
-  const [lines, setLines] = useState<string[]>([]);
-  const [isGlitching, setIsGlitching] = useState(false);
+const CACHYOS_BANNER = [
+  "   _____            _             ____   _____ ",
+  "  / ____|          | |           / __ \\ / ____|",
+  " | |     __ _  ___ | |__  _   _ | |  | | (___  ",
+  " | |    / _` |/ __|| '_ \\| | | || |  | |\\___ \\ ",
+  " | |___| (_| | (__ | | | | |_| || |__| |____) |",
+  "  \\_____\\__,_|\\___||_| |_|\\__, | \\____/|_____/ ",
+  "                           __/ |               ",
+  "                          |___/                ",
+];
+
+export const BootScreen: React.FC<BootScreenProps> = ({ onComplete }) => {
+  const [lines, setLines] = useState<
+    Array<{
+      id: number;
+      type: "banner" | "info" | "ok" | "header";
+      text: string;
+    }>
+  >([]);
+  const [progress, setProgress] = useState(0);
   const [isDone, setIsDone] = useState(false);
 
-  const { timeOfDay } = useTimeAmbiance();
-  const [playChirp] = useSound("/sounds/bird-chirp.wav", { volume: 0.25 });
+  const finishBoot = useCallback(() => {
+    if (
+      typeof window !== "undefined" &&
+      typeof sessionStorage !== "undefined"
+    ) {
+      sessionStorage.setItem("hasBooted", "true");
+    }
+    setIsDone(true);
+    setTimeout(onComplete, 400);
+  }, [onComplete]);
 
-  // Boot sequence messages
-  const bootMessages = [
-    "BIOS Date 02/25/26 14:22:10 Ver 08.00.15",
-    "CPU: AMD Ryzen 9 5900X 12-Core Processor",
-    "Speed: 3.70 GHz",
-    "Press DEL to run Setup",
-    "Checking NVRAM...",
-    "Update OK!",
-    "24576MB OK",
-    "",
-    "Auto-Detecting Pri Master..IDE Hard Disk",
-    "Auto-Detecting Pri Slave...Not Detected",
-    "Auto-Detecting Sec Master..ATAPI CD-ROM",
-    "Auto-Detecting Sec Slave...Not Detected",
-    "",
-    "Pri Master: 3.M.2.1 500GB SSD",
-    "Sec Master: 1.00 CD-ROM",
-    "",
-    "Booting from Hard Disk...",
-    "Loading Atelier OS kernel...",
-    "[ OK ] Mounted Root File System.",
-    "[ OK ] Started BootSplash Screens.",
-    "[ OK ] Reached target Graphical Interface.",
-    "Starting User Session...",
-  ];
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Only run on mount or specific conditions
+  // Handle ESC or Space to skip
   useEffect(() => {
-    // Check if we've already booted this session
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" || e.code === "Space") {
+        e.preventDefault();
+        finishBoot();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [finishBoot]);
+
+  useEffect(() => {
+    // Check if session has already booted
     if (
       typeof window !== "undefined" &&
       typeof sessionStorage !== "undefined" &&
@@ -56,39 +65,99 @@ const BootScreen: React.FC<BootScreenProps> = ({ onComplete }) => {
       return;
     }
 
-    let currentLine = 0;
-    const interval = setInterval(() => {
-      if (currentLine < bootMessages.length) {
-        setLines((prev) => [...prev, bootMessages[currentLine]]);
-        currentLine++;
-      } else {
-        clearInterval(interval);
+    const bootSequence: Array<{
+      type: "banner" | "info" | "ok" | "header";
+      text: string;
+      delay: number;
+    }> = [
+      ...CACHYOS_BANNER.map((line) => ({
+        type: "banner" as const,
+        text: line,
+        delay: 20,
+      })),
+      {
+        type: "header" as const,
+        text: "CachyOS Linux x86_64 v6.14.4-cachyos-bore",
+        delay: 80,
+      },
+      {
+        type: "info" as const,
+        text: `Hardware: ${PORTFOLIO.system.host} (${PORTFOLIO.system.cpu})`,
+        delay: 50,
+      },
+      {
+        type: "info" as const,
+        text: `Memory: ${PORTFOLIO.system.memory} | GPU: ${PORTFOLIO.system.gpu}`,
+        delay: 50,
+      },
+      {
+        type: "ok" as const,
+        text: "Loaded kernel modules: nvidia, snd_hda_intel, hid_zmk",
+        delay: 60,
+      },
+      {
+        type: "ok" as const,
+        text: "Mounted root filesystem on /dev/nvme0n1p2 (BTRFS zstd:3)",
+        delay: 60,
+      },
+      {
+        type: "ok" as const,
+        text: "Started D-Bus System Message Bus & systemd-logind",
+        delay: 60,
+      },
+      {
+        type: "ok" as const,
+        text: "Detected ZMK Custom Split Keyboard Controller (OLED Active)",
+        delay: 70,
+      },
+      {
+        type: "ok" as const,
+        text: "Started PipeWire Low-Latency Audio Server (48kHz 24-bit)",
+        delay: 70,
+      },
+      {
+        type: "ok" as const,
+        text: "Initialized Wayland Graphics Server (KWin 6.3.4)",
+        delay: 70,
+      },
+      {
+        type: "ok" as const,
+        text: "Reached target Graphical Interface & Multi-User Desktop",
+        delay: 70,
+      },
+      {
+        type: "header" as const,
+        text: `Starting user session for ${PORTFOLIO.identity.username}...`,
+        delay: 100,
+      },
+    ];
 
-        // Trigger glitch effect after text is done
-        setTimeout(() => {
-          setIsGlitching(true);
+    let currentIndex = 0;
+    let timer: NodeJS.Timeout;
 
-          // Finish and transition out
-          setTimeout(() => {
-            if (timeOfDay === "morning") {
-              playChirp();
-            }
-
-            if (
-              typeof window !== "undefined" &&
-              typeof sessionStorage !== "undefined"
-            ) {
-              sessionStorage.setItem("hasBooted", "true");
-            }
-            setIsDone(true);
-            setTimeout(onComplete, 500); // Wait for fade out
-          }, 800);
-        }, 1000);
+    const runNext = () => {
+      if (currentIndex >= bootSequence.length) {
+        setProgress(100);
+        timer = setTimeout(() => {
+          finishBoot();
+        }, 500);
+        return;
       }
-    }, 150); // Speed of text appearance
 
-    return () => clearInterval(interval);
-  }, [onComplete]);
+      const item = bootSequence[currentIndex];
+      setLines((prev) => [
+        ...prev,
+        { id: currentIndex, type: item.type, text: item.text },
+      ]);
+      currentIndex++;
+      setProgress(Math.round((currentIndex / bootSequence.length) * 100));
+      timer = setTimeout(runNext, item.delay);
+    };
+
+    timer = setTimeout(runNext, 100);
+
+    return () => clearTimeout(timer);
+  }, [onComplete, finishBoot]);
 
   if (isDone) return null;
 
@@ -96,37 +165,85 @@ const BootScreen: React.FC<BootScreenProps> = ({ onComplete }) => {
     <AnimatePresence>
       <motion.div
         initial={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.5, ease: "easeInOut" }}
-        className="fixed inset-0 z-[9999] bg-[#020202] text-green-500 font-mono text-sm md:text-base p-6 overflow-hidden flex flex-col pointer-events-none"
+        exit={{ opacity: 0, scale: 1.02 }}
+        transition={{ duration: 0.4, ease: "easeOut" }}
+        className="fixed inset-0 z-[9999] bg-[#07080d] text-gray-200 font-mono text-xs sm:text-sm p-4 sm:p-8 overflow-hidden flex flex-col justify-between select-none cursor-pointer"
+        onClick={finishBoot}
       >
-        {/* CRT Scanline overlay */}
-        <div className="absolute inset-0 pointer-events-none bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_4px,3px_100%] z-50 opacity-20" />
+        {/* CRT Scanline & Phosphor Vignette Overlay */}
+        <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,transparent_60%,rgba(0,0,0,0.85)_100%)] z-40" />
+        <div className="absolute inset-0 pointer-events-none bg-[linear-gradient(rgba(18,16,24,0)_50%,rgba(0,0,0,0.35)_50%)] bg-[length:100%_4px] z-50 opacity-40" />
 
-        {/* Text lines container */}
-        <div className={`relative z-10 ${isGlitching ? "animate-pulse" : ""}`}>
-          {lines.map((line, index) => (
-            <div
-              key={`boot-line-${index}`}
-              className="leading-relaxed drop-shadow-[0_0_2px_rgba(0,255,0,0.8)]"
-            >
-              {line || " "}
-            </div>
-          ))}
-          {/* Blinking cursor */}
-          {!isGlitching && (
-            <span className="inline-block w-2.5 h-5 bg-green-500 animate-pulse mt-1 ml-1" />
-          )}
+        {/* Content Stream */}
+        <div className="relative z-10 flex-1 overflow-y-auto no-scrollbar space-y-1">
+          {lines.map((line) => {
+            if (line.type === "banner") {
+              return (
+                <div
+                  key={`b-${line.id}`}
+                  className="font-bold text-cyan-400 leading-none whitespace-pre text-[10px] sm:text-xs drop-shadow-[0_0_8px_rgba(6,182,212,0.6)]"
+                >
+                  {line.text}
+                </div>
+              );
+            }
+            if (line.type === "ok") {
+              return (
+                <div key={`b-${line.id}`} className="flex items-center gap-2">
+                  <span className="text-emerald-400 font-bold bg-emerald-950/40 px-1 rounded border border-emerald-500/30 text-[10px]">
+                    [ OK ]
+                  </span>
+                  <span className="text-gray-300">{line.text}</span>
+                </div>
+              );
+            }
+            if (line.type === "header") {
+              return (
+                <div
+                  key={`b-${line.id}`}
+                  className="text-cyan-300 font-bold mt-2 mb-1 flex items-center gap-2"
+                >
+                  <span className="text-purple-400">⚡</span>
+                  <span>{line.text}</span>
+                </div>
+              );
+            }
+            return (
+              <div key={`b-${line.id}`} className="text-gray-400 text-xs pl-2">
+                {line.text}
+              </div>
+            );
+          })}
+          {/* Glowing prompt cursor */}
+          <div className="flex items-center gap-2 pt-1">
+            <span className="text-emerald-400">cachyos@mizumi:~$</span>
+            <span className="w-2 h-4 bg-cyan-400 animate-pulse inline-block" />
+          </div>
         </div>
 
-        {/* Glitch overlay */}
-        {isGlitching && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center">
-            <div className="w-full h-1/3 bg-white/10 mix-blend-overlay animate-[ping_0.2s_ease-in-out_infinite]" />
-            <div className="absolute left-0 w-full h-2 bg-green-400/50 mix-blend-screen animate-[bounce_0.1s_infinite]" />
-            <div className="absolute right-0 w-full h-4 bg-purple-500/30 mix-blend-color-dodge animate-[pulse_0.15s_infinite]" />
+        {/* Bottom Status & Skip Bar */}
+        <div className="relative z-10 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            <span className="text-cyan-400 font-bold">BOOTING SYSTEM</span>
+            <div className="flex-1 sm:w-48 h-2 bg-white/10 rounded-full overflow-hidden border border-white/10">
+              <div
+                className="h-full bg-gradient-to-r from-cyan-500 to-purple-500 transition-all duration-150"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+            <span className="text-gray-400 text-[11px] font-mono">
+              {progress}%
+            </span>
           </div>
-        )}
+
+          <div className="text-[11px] text-gray-500 flex items-center gap-2">
+            <span>Press</span>
+            <kbd className="bg-white/10 text-gray-300 px-1.5 py-0.5 rounded border border-white/20 text-[10px]">
+              ESC
+            </kbd>
+            <span>or click to skip</span>
+          </div>
+        </div>
       </motion.div>
     </AnimatePresence>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { PORTFOLIO } from "@/config/portfolio.config";
 import {
   Code,
   Cpu,
@@ -10,7 +11,6 @@ import {
   Mail,
 } from "lucide-react";
 import type React from "react";
-import { PORTFOLIO } from "@/config/portfolio.config";
 
 interface AboutWindowProps {
   className?: string;
@@ -34,7 +34,9 @@ const AboutWindow: React.FC<AboutWindowProps> = ({ className = "" }) => {
           <h1 className="text-2xl font-bold bg-gradient-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent">
             {PORTFOLIO.identity.username}
           </h1>
-          <p className="text-gray-400 text-sm mt-1">{PORTFOLIO.identity.displayName}</p>
+          <p className="text-gray-400 text-sm mt-1">
+            {PORTFOLIO.identity.displayName}
+          </p>
           <p className="text-gray-500 text-xs mt-2 max-w-xs mx-auto">
             {PORTFOLIO.identity.shortBio}
           </p>
@@ -88,9 +90,7 @@ const AboutWindow: React.FC<AboutWindowProps> = ({ className = "" }) => {
               key={item.label}
               className="flex items-center gap-2 p-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.06] transition-colors"
             >
-              <span className="text-xl">
-                {item.emoji}
-              </span>
+              <span className="text-xl">{item.emoji}</span>
               <span className="text-xs text-gray-300">{item.label}</span>
             </div>
           ))}
@@ -151,8 +151,11 @@ const AboutWindow: React.FC<AboutWindowProps> = ({ className = "" }) => {
 
       {/* Footer */}
       <div className="px-6 py-4 border-t border-gray-800/50 text-center">
-        {PORTFOLIO.footerNote.split('\n').map((line, i) => (
-          <p key={i} className={`text-xs ${i === 0 ? 'text-gray-600' : 'text-gray-700 mt-1'}`}>
+        {PORTFOLIO.footerNote.split("\n").map((line, i) => (
+          <p
+            key={line}
+            className={`text-xs ${i === 0 ? "text-gray-600" : "text-gray-700 mt-1"}`}
+          >
             {line}
           </p>
         ))}

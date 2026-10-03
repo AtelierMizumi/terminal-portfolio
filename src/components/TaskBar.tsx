@@ -1,7 +1,7 @@
+import { useWindowStore } from "@/store/windowStore";
 import { animate } from "animejs";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
-import { useWindowStore } from "@/store/windowStore";
 
 interface TaskBarProps {
   onArchClick: () => void;
@@ -14,8 +14,9 @@ export const TaskBar: React.FC<TaskBarProps> = ({
 }) => {
   const [currentTime, setCurrentTime] = useState<string>("");
   const taskbarRef = useRef<HTMLDivElement>(null);
-  
-  const windows = useWindowStore((s) => Object.values(s.windows));
+
+  const windowsObj = useWindowStore((s) => s.windows);
+  const windows = Object.values(windowsObj);
   const focusWindow = useWindowStore((s) => s.focusWindow);
   const minimizeWindow = useWindowStore((s) => s.minimizeWindow);
 
