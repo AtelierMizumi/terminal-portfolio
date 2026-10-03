@@ -12,6 +12,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import React, { useState } from "react";
+import { PORTFOLIO } from "@/config/portfolio.config";
 
 interface FileManagerProps {
   className?: string;
@@ -67,29 +68,13 @@ const FILE_SYSTEM: Record<string, any> = {
     name: ".thoughts",
     type: "folder",
     view: "list",
-    children: [
-      {
-        id: "blog-1",
-        name: "The Philosophy of Ricing",
-        type: "link",
-        url: "https://ateliermizumi.github.io",
-        icon: <FileHeart className="w-5 h-5 text-pink-400" />,
-      },
-      {
-        id: "blog-2",
-        name: "Why ZMK is the Future",
-        type: "link",
-        url: "https://ateliermizumi.github.io",
-        icon: <FileText className="w-5 h-5 text-gray-300" />,
-      },
-      {
-        id: "blog-3",
-        name: "Building Terminal Portfolio",
-        type: "link",
-        url: "https://ateliermizumi.github.io",
-        icon: <Code className="w-5 h-5 text-green-400" />,
-      },
-    ],
+    children: PORTFOLIO.blogPosts.map((post, i) => ({
+      id: post.id,
+      name: post.name,
+      type: "link",
+      url: post.url,
+      icon: i === 0 ? <FileHeart className="w-5 h-5 text-pink-400" /> : <FileText className="w-5 h-5 text-gray-300" />
+    })),
   },
   "~/Pictures": {
     name: "Pictures",
@@ -144,78 +129,15 @@ const FILE_SYSTEM: Record<string, any> = {
   "~/Projects": {
     name: "Projects",
     type: "folder",
-    children: [
-      {
-        id: "p-github-profile",
-        name: "@AtelierMizumi",
-        type: "link",
-        url: "https://github.com/AtelierMizumi",
-        icon: <ExternalLink className="w-10 h-10 text-purple-400" />,
-      },
-      {
-        id: "p-terminal-portfolio",
-        name: "terminal-portfolio",
-        type: "link",
-        url: "https://github.com/AtelierMizumi/terminal-portfolio",
-        icon: <Folder className="w-10 h-10 text-cyan-400" />,
-      },
-      {
-        id: "p-nixos-kde-config",
-        name: "nixos-kde-config",
-        type: "link",
-        url: "https://github.com/AtelierMizumi/nixos-kde-config",
-        icon: <Folder className="w-10 h-10 text-cyan-400" />,
-      },
-      {
-        id: "p-anime-cli",
-        name: "anime-cli",
-        type: "link",
-        url: "https://github.com/AtelierMizumi/anime-cli",
-        icon: <Folder className="w-10 h-10 text-cyan-400" />,
-      },
-      {
-        id: "p-ai-labs",
-        name: "AI-Labs",
-        type: "link",
-        url: "https://github.com/AtelierMizumi/AI-Labs",
-        icon: <Folder className="w-10 h-10 text-cyan-400" />,
-      },
-      {
-        id: "p-nix-lms-answer-checker",
-        name: "nix-lms-answer-checker",
-        type: "link",
-        url: "https://github.com/AtelierMizumi/nix-lms-answer-checker",
-        icon: <Folder className="w-10 h-10 text-cyan-400" />,
-      },
-      {
-        id: "p-ateliermc",
-        name: "AtelierMC",
-        type: "link",
-        url: "https://github.com/AtelierMizumi/AtelierMC",
-        icon: <Folder className="w-10 h-10 text-cyan-400" />,
-      },
-      {
-        id: "p-c-exercise",
-        name: "C---Exercise",
-        type: "link",
-        url: "https://github.com/AtelierMizumi/C---Exercise",
-        icon: <Folder className="w-10 h-10 text-cyan-400" />,
-      },
-      {
-        id: "p-java",
-        name: "JavaExerciseProductManager",
-        type: "link",
-        url: "https://github.com/AtelierMizumi/JavaExerciseProductManager",
-        icon: <Folder className="w-10 h-10 text-cyan-400" />,
-      },
-      {
-        id: "p-cs2",
-        name: "cs2-movement-config",
-        type: "link",
-        url: "https://github.com/AtelierMizumi/cs2-movement-config",
-        icon: <Folder className="w-10 h-10 text-cyan-400" />,
-      },
-    ],
+    children: PORTFOLIO.githubProjects.map(p => ({
+      id: p.id,
+      name: p.name,
+      type: "link",
+      url: p.url,
+      icon: p.id === "p-github-profile" 
+        ? <ExternalLink className="w-10 h-10 text-purple-400" />
+        : <Folder className="w-10 h-10 text-cyan-400" />
+    })),
   },
 };
 

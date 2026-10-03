@@ -1,6 +1,7 @@
 import { animate } from "animejs";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { useWindowStore } from "@/store/windowStore";
 
 interface TaskBarProps {
   onArchClick: () => void;
@@ -13,6 +14,10 @@ export const TaskBar: React.FC<TaskBarProps> = ({
 }) => {
   const [currentTime, setCurrentTime] = useState<string>("");
   const taskbarRef = useRef<HTMLDivElement>(null);
+  
+  const windows = useWindowStore((s) => Object.values(s.windows));
+  const focusWindow = useWindowStore((s) => s.focusWindow);
+  const minimizeWindow = useWindowStore((s) => s.minimizeWindow);
 
   // Update time every second
   useEffect(() => {
@@ -99,7 +104,30 @@ export const TaskBar: React.FC<TaskBarProps> = ({
         </button>
       </div>
 
-      <div className="center flex items-center gap-2">{extraButtons}</div>
+      <div className="center flex items-center gap-2 overflow-x-auto flex-1 mx-4 no-scrollbar">
+        {extraButtons}
+        {windows.map((win) => (
+          <button
+            key={win.id}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center max-w-[150px] transition-colors truncate
+              ${
+                win.state !== "minimized"
+                  ? "bg-white/20 text-white border-b-2 border-cyan-400"
+                  : "bg-white/5 text-gray-400 hover:bg-white/10"
+              }`}
+            onClick={() => {
+              playClickSound();
+              if (win.state === "minimized") {
+                focusWindow(win.id);
+              } else {
+                minimizeWindow(win.id);
+              }
+            }}
+          >
+            <span className="truncate">{win.title}</span>
+          </button>
+        ))}
+      </div>
 
       <div
         className="time text-text text-sm"

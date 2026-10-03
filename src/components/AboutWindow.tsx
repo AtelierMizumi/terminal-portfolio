@@ -10,6 +10,7 @@ import {
   Mail,
 } from "lucide-react";
 import type React from "react";
+import { PORTFOLIO } from "@/config/portfolio.config";
 
 interface AboutWindowProps {
   className?: string;
@@ -27,21 +28,21 @@ const AboutWindow: React.FC<AboutWindowProps> = ({ className = "" }) => {
           {/* Avatar */}
           <div className="w-24 h-24 mx-auto mb-4 rounded-full bg-gradient-to-br from-purple-500 to-cyan-500 p-0.5">
             <div className="w-full h-full rounded-full bg-[#0d0d0d] flex items-center justify-center">
-              <span className="text-4xl">🎨</span>
+              <span className="text-4xl">{PORTFOLIO.identity.avatar}</span>
             </div>
           </div>
           <h1 className="text-2xl font-bold bg-gradient-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent">
-            thuanc177
+            {PORTFOLIO.identity.username}
           </h1>
-          <p className="text-gray-400 text-sm mt-1">AtelierMizumi</p>
+          <p className="text-gray-400 text-sm mt-1">{PORTFOLIO.identity.displayName}</p>
           <p className="text-gray-500 text-xs mt-2 max-w-xs mx-auto">
-            CS student at VKU • Linux enthusiast • Keyboard builder • MiSide fan
+            {PORTFOLIO.identity.shortBio}
           </p>
 
           {/* Social links */}
           <div className="flex justify-center gap-3 mt-4">
             <a
-              href="https://github.com/AtelierMizumi"
+              href={PORTFOLIO.contact.githubUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors group"
@@ -49,7 +50,7 @@ const AboutWindow: React.FC<AboutWindowProps> = ({ className = "" }) => {
               <Github className="w-5 h-5 text-gray-400 group-hover:text-white transition-colors" />
             </a>
             <a
-              href="https://ateliermizumi.github.io"
+              href={PORTFOLIO.contact.blogUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors group"
@@ -57,7 +58,7 @@ const AboutWindow: React.FC<AboutWindowProps> = ({ className = "" }) => {
               <Globe className="w-5 h-5 text-gray-400 group-hover:text-white transition-colors" />
             </a>
             <a
-              href="mailto:contact@thuanc177.me"
+              href={`mailto:${PORTFOLIO.contact.email}`}
               className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors group"
             >
               <Mail className="w-5 h-5 text-gray-400 group-hover:text-white transition-colors" />
@@ -72,12 +73,7 @@ const AboutWindow: React.FC<AboutWindowProps> = ({ className = "" }) => {
           About
         </h2>
         <p className="text-sm text-gray-300 leading-relaxed">
-          A Computer Science student passionate about{" "}
-          <span className="text-purple-400">Linux ricing</span>, building{" "}
-          <span className="text-cyan-400">custom keyboards</span> with ZMK
-          firmware, and crafting beautiful{" "}
-          <span className="text-green-400">web experiences</span>. I run CachyOS
-          with KDE Plasma and enjoy tinkering with NixOS configurations.
+          {PORTFOLIO.identity.bio}
         </p>
       </div>
 
@@ -87,32 +83,13 @@ const AboutWindow: React.FC<AboutWindowProps> = ({ className = "" }) => {
           Interests
         </h2>
         <div className="grid grid-cols-2 gap-2">
-          {[
-            {
-              icon: <Code className="w-4 h-4" />,
-              label: "Web Development",
-              color: "text-green-400",
-            },
-            {
-              icon: <Keyboard className="w-4 h-4" />,
-              label: "Custom Keyboards",
-              color: "text-cyan-400",
-            },
-            {
-              icon: <Cpu className="w-4 h-4" />,
-              label: "Embedded Systems",
-              color: "text-yellow-400",
-            },
-            { icon: "🏔️", label: "Linux / NixOS", color: "text-blue-400" },
-            { icon: "🎮", label: "MiSide / Genshin", color: "text-purple-400" },
-            { icon: "🎵", label: "Lofi & Ambient", color: "text-pink-400" },
-          ].map((item) => (
+          {PORTFOLIO.interests.map((item) => (
             <div
               key={item.label}
               className="flex items-center gap-2 p-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.06] transition-colors"
             >
-              <span className={item.color}>
-                {typeof item.icon === "string" ? item.icon : item.icon}
+              <span className="text-xl">
+                {item.emoji}
               </span>
               <span className="text-xs text-gray-300">{item.label}</span>
             </div>
@@ -126,22 +103,7 @@ const AboutWindow: React.FC<AboutWindowProps> = ({ className = "" }) => {
           Tech Stack
         </h2>
         <div className="flex flex-wrap gap-1.5">
-          {[
-            "TypeScript",
-            "React",
-            "Next.js",
-            "TailwindCSS",
-            "Python",
-            "C/C++",
-            "Rust",
-            "Nix",
-            "Node.js",
-            "Git",
-            "Docker",
-            "Linux",
-            "ZMK",
-            "KDE Plasma",
-          ].map((tech) => (
+          {PORTFOLIO.techStack.map((tech) => (
             <span
               key={tech}
               className="px-2.5 py-1 text-xs rounded-full bg-white/[0.05] text-gray-300 border border-white/[0.08] hover:bg-white/[0.08] transition-colors"
@@ -158,32 +120,7 @@ const AboutWindow: React.FC<AboutWindowProps> = ({ className = "" }) => {
           Projects
         </h2>
         <div className="space-y-2">
-          {[
-            {
-              name: "Terminal Portfolio",
-              desc: "This! Virtual desktop with Linux rice aesthetics",
-              url: "https://github.com/AtelierMizumi/terminal-portfolio",
-              tag: "Active",
-            },
-            {
-              name: "Personal Blog",
-              desc: "Jekyll + Chirpy theme on GitHub Pages",
-              url: "https://ateliermizumi.github.io",
-              tag: "",
-            },
-            {
-              name: "ZMK Firmware",
-              desc: "Custom firmware for split keyboards with OLED",
-              url: "https://github.com/AtelierMizumi/zmk-firmware",
-              tag: "",
-            },
-            {
-              name: "NixOS Config",
-              desc: "Personal NixOS + KDE Plasma configuration",
-              url: "https://github.com/AtelierMizumi/nixos-kde-config",
-              tag: "",
-            },
-          ].map((project) => (
+          {PORTFOLIO.projects.map((project) => (
             <a
               key={project.name}
               href={project.url}
@@ -214,12 +151,11 @@ const AboutWindow: React.FC<AboutWindowProps> = ({ className = "" }) => {
 
       {/* Footer */}
       <div className="px-6 py-4 border-t border-gray-800/50 text-center">
-        <p className="text-xs text-gray-600">
-          Built with Next.js • TypeScript • TailwindCSS • xterm.js
-        </p>
-        <p className="text-xs text-gray-700 mt-1">
-          Inspired by Linux ricing & MiSide desktop
-        </p>
+        {PORTFOLIO.footerNote.split('\n').map((line, i) => (
+          <p key={i} className={`text-xs ${i === 0 ? 'text-gray-600' : 'text-gray-700 mt-1'}`}>
+            {line}
+          </p>
+        ))}
       </div>
     </div>
   );

@@ -1,6 +1,10 @@
 "use client";
 
 import { AudioVisualizerProvider } from "@/contexts/AudioVisualizerContext";
+import { AchievementProvider } from "@/contexts/AchievementContext";
+import { useWindowStore } from "@/store/windowStore";
+import { useDesktopStore } from "@/store/desktopStore";
+import type { AppComponentType } from "@/store/windowStore";
 import { animate, createScope } from "animejs";
 import { motion } from "framer-motion";
 import {
@@ -25,6 +29,8 @@ import { Window, WindowManager } from "../components/WindowManager";
 import { ThemeProvider } from "../components/theme-provider";
 import { WobbleProvider } from "../components/window-wobble-provider";
 
+// ─── Dynamic imports ──────────────────────────────────────────────────────────
+
 const SnakeGame = dynamic(() => import("../components/games/SnakeGame"), {
   ssr: false,
 });
@@ -43,8 +49,6 @@ const BootScreen = dynamic(() => import("../components/BootScreen"), {
 const FileManager = dynamic(() => import("../components/FileManager"), {
   ssr: false,
 });
-
-// Dynamically import Terminal to prevent SSR issues
 const Terminal = dynamic(() => import("../components/Terminal"), {
   ssr: false,
   loading: () => (
@@ -54,53 +58,94 @@ const Terminal = dynamic(() => import("../components/Terminal"), {
   ),
 });
 
-// Type for windows
-interface WindowData {
-  id: string;
-  type:
-    | "terminal"
-    | "game"
-    | "explorer"
-    | "music"
-    | "backgroundSelector"
-    | "about"
-    | "resume"
-    | "files";
-  zIndex: number;
-  initialX: number;
-  initialY: number;
-  title: string;
-  gameId?: string;
-  songId?: string;
-}
+// ─── App-component renderer ───────────────────────────────────────────────────
 
-// Window manager with state
+/**
+ * Maps a window's `component` type to the actual React element to render.
+ * Keeps client.tsx free of window-type switch statements.
+ */
+const AppContent: React.FC<{
+  component: AppComponentType;
+  // biome-ignore lint/suspicious/noExplicitAny: Extra window metadata is app-specific
+  meta?: Record<string, any>;
+  backgrounds: string[];
+  currentBackground: string;
+  onSelectBackground: (path: string) => void;
+}> = ({ component, meta, backgrounds, currentBackground, onSelectBackground }) => {
+  switch (component) {
+    case "terminal":
+      return <Terminal className="h-full" />;
+    case "music":
+      return <MusicPlayer className="h-full" />;
+    case "about":
+      return <AboutWindow className="h-full" />;
+    case "resume":
+      return <ResumeViewer className="h-full" />;
+    case "files":
+      return <FileManager className="h-full" />;
+    case "backgroundSelector":
+      return (
+        <BackgroundSelector
+          backgrounds={backgrounds}
+          currentBackground={currentBackground}
+          onSelect={onSelectBackground}
+        />
+      );
+    case "game": {
+      const gameId = meta?.gameId as string | undefined;
+      if (gameId === "tetris") return <TetrisGame className="h-full" />;
+      if (gameId === "snake") return <SnakeGame className="h-full" />;
+      return (
+        <div className="w-full h-full flex items-center justify-center bg-gray-800">
+          <div className="text-center">
+            <div className="text-4xl mb-4">
+              {gameId === "flappy-bird" && "🐦"}
+              {gameId === "mario" && "🍄"}
+              {gameId === "chess" && "♟️"}
+            </div>
+            <h2 className="text-2xl font-bold text-white mb-3">
+              {meta?.title ?? "Game"}
+            </h2>
+            <p className="text-white/60">Coming soon!</p>
+          </div>
+        </div>
+      );
+    }
+    default:
+      return null;
+  }
+};
+
+// ─── Default window sizes per component type ──────────────────────────────────
+
+const DEFAULT_SIZES: Record<AppComponentType, { width: number; height: number }> = {
+  terminal: { width: 620, height: 420 },
+  music: { width: 400, height: 550 },
+  about: { width: 480, height: 600 },
+  resume: { width: 520, height: 650 },
+  files: { width: 800, height: 550 },
+  backgroundSelector: { width: 500, height: 420 },
+  game: { width: 500, height: 540 },
+};
+
+// ─── Client ───────────────────────────────────────────────────────────────────
+
 export const Client: React.FC = () => {
-  const [windows, setWindows] = useState<WindowData[]>([
-    {
-      id: "terminal-1",
-      type: "terminal",
-      zIndex: 1,
-      initialX: 100,
-      initialY: 100,
-      title: "Terminal",
-    },
-  ]);
-  const [archMenuOpen, setArchMenuOpen] = useState(false);
-  const [activeWindowId, setActiveWindowId] = useState<string>("terminal-1");
-  const [maxZIndex, setMaxZIndex] = useState(1);
-  const [gamesExplorerOpen, setGamesExplorerOpen] = useState(false);
-  const [currentBackground, setCurrentBackground] = useState(
-    "/background/cyan-mountains.jpg",
-  );
-  const [backgroundIndex, setBackgroundIndex] = useState(0);
-  const [isVideoBackground, setIsVideoBackground] = useState(false);
-  const [isBooting, setIsBooting] = useState(true);
+  // ── Window store ──────────────────────────────────────────────────────────
+  const windows = useWindowStore((s) => s.windows);
+  const openWindow = useWindowStore((s) => s.openWindow);
 
-  // Easter Eggs
-  const [coffees, setCoffees] = useState<
-    { id: string; x: number; y: number }[]
-  >([]);
+  // ── Desktop store ─────────────────────────────────────────────────────────
+  const currentBackground = useDesktopStore(s => s.currentBackground);
+  const backgroundIndex = useDesktopStore(s => s.backgroundIndex);
+  const isVideoBackground = useDesktopStore(s => s.isVideoBackground);
+  const setBackground = useDesktopStore(s => s.setBackground);
+
+  // ── Local UI state (non-window) ───────────────────────────────────────────
+  const [archMenuOpen, setArchMenuOpen] = useState(false);
+  const [gamesExplorerOpen, setGamesExplorerOpen] = useState(false);
+  const [isBooting, setIsBooting] = useState(true);
+  const [coffees, setCoffees] = useState<{ id: string; x: number; y: number }[]>([]);
   const [isRaining, setIsRaining] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -110,7 +155,7 @@ export const Client: React.FC = () => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const backgroundRef = useRef<HTMLDivElement>(null);
 
-  // Available backgrounds
+  // ── Background list ───────────────────────────────────────────────────────
   const backgrounds = React.useMemo(
     () => [
       "/background/cyan-mountains.jpg",
@@ -118,237 +163,81 @@ export const Client: React.FC = () => {
       "/background/blue_green.png",
       "/background/blocks.png",
       "/background/unicat.png",
-      "/background/blue_green.png",
       "/background/cyan-gradient.png",
       "/background/nilou.mp4",
     ],
     [],
   );
 
-  // Function to set background
-  const setBackground = useCallback((backgroundPath: string) => {
-    setCurrentBackground(backgroundPath);
-    setIsVideoBackground(
-      backgroundPath.endsWith(".mp4") || backgroundPath.endsWith(".webm"),
-    );
-  }, []);
+  const handleSetBackground = useCallback((path: string) => {
+    const isVideo = path.endsWith(".mp4") || path.endsWith(".webm");
+    const index = backgrounds.indexOf(path);
+    setBackground(path, index !== -1 ? index : 0, isVideo);
+  }, [backgrounds, setBackground]);
 
-  // Function to cycle backgrounds
   const cycleBackground = useCallback(() => {
-    const nextIndex = (backgroundIndex + 1) % backgrounds.length;
-    setBackgroundIndex(nextIndex);
-    const nextBackground = backgrounds[nextIndex];
-    setBackground(nextBackground);
+    const next = (backgroundIndex + 1) % backgrounds.length;
+    const nextPath = backgrounds[next];
+    const isVideo = nextPath.endsWith(".mp4") || nextPath.endsWith(".webm");
+    setBackground(nextPath, next, isVideo);
   }, [backgroundIndex, backgrounds, setBackground]);
 
-  // Function to open background selector
-  const openBackgroundSelector = useCallback(() => {
-    const newZIndex = maxZIndex + 1;
-    const newId = `background-selector-${Date.now()}`;
-
-    setWindows((prev) => [
-      ...prev,
-      {
-        id: newId,
-        type: "backgroundSelector",
-        zIndex: newZIndex,
-        initialX: 150,
-        initialY: 100,
-        title: "Background Selector",
-      },
-    ]);
-
-    setMaxZIndex(newZIndex);
-    setActiveWindowId(newId);
-  }, [maxZIndex]);
-
-  // Function to bring a window to front
-  const bringToFront = useCallback(
-    (id: string) => {
-      setWindows((prev) => {
-        const newWindows = [...prev];
-        const newMaxZIndex = maxZIndex + 1;
-        const windowIndex = newWindows.findIndex((w) => w.id === id);
-
-        if (windowIndex !== -1) {
-          newWindows[windowIndex] = {
-            ...newWindows[windowIndex],
-            zIndex: newMaxZIndex,
-          };
-        }
-
-        setMaxZIndex(newMaxZIndex);
-        return newWindows;
+  // ── Shared open-window helper ─────────────────────────────────────────────
+  const openApp = useCallback(
+    (
+      component: AppComponentType,
+      title: string,
+      // biome-ignore lint/suspicious/noExplicitAny: Extra window metadata is app-specific
+      meta?: Record<string, any>,
+    ) => {
+      const { width, height } = {
+        ...DEFAULT_SIZES[component],
+        // Override game size for tetris
+        ...(component === "game" && meta?.gameId === "tetris"
+          ? { width: 450, height: 640 }
+          : {}),
+      };
+      const offsetX = Math.floor(Math.random() * 80);
+      const offsetY = Math.floor(Math.random() * 60);
+      openWindow({
+        id: `${component}-${Date.now()}`,
+        title,
+        component,
+        x: 120 + offsetX,
+        y: 80 + offsetY,
+        width,
+        height,
+        meta,
       });
-
-      setActiveWindowId(id);
     },
-    [maxZIndex],
+    [openWindow],
   );
 
-  // Create a new terminal window
-  const createTerminal = useCallback(() => {
-    const newZIndex = maxZIndex + 1;
-    const offsetX = Math.floor(Math.random() * 100);
-    const offsetY = Math.floor(Math.random() * 100);
-    const newId = `terminal-${Date.now()}`;
+  // ── Convenience openers ───────────────────────────────────────────────────
+  const createTerminal = useCallback(() => openApp("terminal", "Terminal"), [openApp]);
+  const openMusicPlayer = useCallback(() => openApp("music", "Music Player"), [openApp]);
+  const openAboutWindow = useCallback(() => openApp("about", "About Me"), [openApp]);
+  const openResumeWindow = useCallback(() => openApp("resume", "Resume"), [openApp]);
+  const openFileManager = useCallback(() => openApp("files", "File Manager"), [openApp]);
+  const openBackgroundSelector = useCallback(
+    () => openApp("backgroundSelector", "Background Selector"),
+    [openApp],
+  );
 
-    setWindows((prev) => [
-      ...prev,
-      {
-        id: newId,
-        type: "terminal",
-        zIndex: newZIndex,
-        initialX: 120 + offsetX,
-        initialY: 120 + offsetY,
-        title: "Terminal",
-      },
-    ]);
-
-    setMaxZIndex(newZIndex);
-    setActiveWindowId(newId);
-  }, [maxZIndex]);
-
-  // Create a music player window
-  const openMusicPlayer = useCallback(() => {
-    const existing = windows.find((w) => w.type === "music");
-    if (existing) {
-      bringToFront(existing.id);
-      return;
-    }
-
-    const newZIndex = maxZIndex + 1;
-    const newId = `music-${Date.now()}`;
-
-    setWindows((prev) => [
-      ...prev,
-      {
-        id: newId,
-        type: "music",
-        zIndex: newZIndex,
-        initialX: 150,
-        initialY: 100,
-        title: "Music Player",
-      },
-    ]);
-
-    setMaxZIndex(newZIndex);
-    setActiveWindowId(newId);
-  }, [windows, maxZIndex, bringToFront]);
-
-  // Close a window
-  const closeWindow = useCallback((id: string) => {
-    setWindows((prev) => prev.filter((w) => w.id !== id));
-  }, []);
-
-  // Open About window
-  const openAboutWindow = useCallback(() => {
-    const existing = windows.find((w) => w.type === "about");
-    if (existing) {
-      bringToFront(existing.id);
-      return;
-    }
-
-    const newZIndex = maxZIndex + 1;
-    const newId = `about-${Date.now()}`;
-    setWindows((prev) => [
-      ...prev,
-      {
-        id: newId,
-        type: "about",
-        zIndex: newZIndex,
-        initialX: 200,
-        initialY: 80,
-        title: "About Me",
-      },
-    ]);
-    setMaxZIndex(newZIndex);
-    setActiveWindowId(newId);
-  }, [windows, maxZIndex, bringToFront]);
-
-  // Open Resume window
-  const openResumeWindow = useCallback(() => {
-    const existing = windows.find((w) => w.type === "resume");
-    if (existing) {
-      bringToFront(existing.id);
-      return;
-    }
-
-    const newZIndex = maxZIndex + 1;
-    const newId = `resume-${Date.now()}`;
-    setWindows((prev) => [
-      ...prev,
-      {
-        id: newId,
-        type: "resume",
-        zIndex: newZIndex,
-        initialX: 250,
-        initialY: 60,
-        title: "Resume",
-      },
-    ]);
-    setMaxZIndex(newZIndex);
-    setActiveWindowId(newId);
-  }, [windows, maxZIndex, bringToFront]);
-
-  // Open File Manager
-  const openFileManager = useCallback(() => {
-    const existing = windows.find((w) => w.type === "files");
-    if (existing) {
-      bringToFront(existing.id);
-      return;
-    }
-
-    const newZIndex = maxZIndex + 1;
-    const newId = `files-${Date.now()}`;
-    setWindows((prev) => [
-      ...prev,
-      {
-        id: newId,
-        type: "files",
-        zIndex: newZIndex,
-        initialX: 180,
-        initialY: 100,
-        title: "File Manager",
-      },
-    ]);
-    setMaxZIndex(newZIndex);
-    setActiveWindowId(newId);
-  }, [windows, maxZIndex, bringToFront]);
-
-  // Handle game launch
+  // ── Game launch (from GamesExplorer) ─────────────────────────────────────
+  // biome-ignore lint/suspicious/noExplicitAny: GameItem type from GamesExplorer
   const handleGameLaunch = useCallback(
-    // biome-ignore lint/suspicious/noExplicitAny: Required for GameItem component type compatibility
     (game: any) => {
-      const newZIndex = maxZIndex + 1;
-      const newId = `game-${Date.now()}`;
-
-      setWindows((prev) => [
-        ...prev,
-        {
-          id: newId,
-          type: "game",
-          gameId: game.id,
-          zIndex: newZIndex,
-          initialX: 150,
-          initialY: 100,
-          title: game.name,
-        },
-      ]);
-
-      setMaxZIndex(newZIndex);
-      setActiveWindowId(newId);
+      openApp("game", game.name, { gameId: game.id });
       setGamesExplorerOpen(false);
     },
-    [maxZIndex],
+    [openApp],
   );
 
-  // Set up animations with createScope
+  // ── Anime.js scope ────────────────────────────────────────────────────────
   useEffect(() => {
     if (!clientRef.current) return;
-
     animationScope.current = createScope({ root: clientRef }).add((self) => {
-      // Register methods that can be called from outside useEffect
       self?.add("archButtonAnimation", () => {
         animate(".arch-button", {
           scale: [1, 1.2, 1],
@@ -357,99 +246,88 @@ export const Client: React.FC = () => {
         });
       });
     });
-
-    return () => {
-      if (animationScope.current) {
-        animationScope.current.revert();
-      }
-    };
+    return () => animationScope.current?.revert();
   }, []);
 
-  // Listen for terminal's "open" command events and easter eggs
+  // ── Terminal custom events (open app, easter eggs) ────────────────────────
   useEffect(() => {
     const handleOpenApp = (e: Event) => {
-      const detail = (e as CustomEvent).detail;
-      switch (detail?.app) {
-        case "music":
-          openMusicPlayer();
-          break;
-        case "games":
-          setGamesExplorerOpen(true);
-          break;
-        case "about":
-          openAboutWindow();
-          break;
-        case "resume":
-          openResumeWindow();
-          break;
-        case "files":
-          openFileManager();
-          break;
-      }
+      const { app } = (e as CustomEvent).detail ?? {};
+      if (app === "music") openMusicPlayer();
+      else if (app === "games") setGamesExplorerOpen(true);
+      else if (app === "about") openAboutWindow();
+      else if (app === "resume") openResumeWindow();
+      else if (app === "files") openFileManager();
     };
 
     const handleEasterEgg = (e: Event) => {
-      const detail = (e as CustomEvent).detail;
-      if (detail?.type === "coffee") {
-        const newX = Math.random() * (window.innerWidth - 100);
-        const newY = Math.random() * (window.innerHeight - 100);
-        setCoffees((prev) => [
-          ...prev,
-          { id: Date.now().toString(), x: newX, y: newY },
-        ]);
-      } else if (detail?.type === "rain") {
+      const { type } = (e as CustomEvent).detail ?? {};
+      if (type === "coffee") {
+        const x = Math.random() * (window.innerWidth - 100);
+        const y = Math.random() * (window.innerHeight - 100);
+        setCoffees((prev) => [...prev, { id: Date.now().toString(), x, y }]);
+      } else if (type === "rain") {
         setIsRaining((prev) => !prev);
-      } else if (detail?.type === "chill") {
-        setBackground("/background/nilou.mp4");
+      } else if (type === "chill") {
+        handleSetBackground("/background/nilou.mp4");
         openMusicPlayer();
       }
     };
 
     window.addEventListener("terminal-open-app", handleOpenApp);
     window.addEventListener("terminal-easter-egg", handleEasterEgg);
-
     return () => {
       window.removeEventListener("terminal-open-app", handleOpenApp);
       window.removeEventListener("terminal-easter-egg", handleEasterEgg);
     };
-  }, [
-    openMusicPlayer,
-    openAboutWindow,
-    openResumeWindow,
-    openFileManager,
-    setBackground,
-  ]);
+  }, [openMusicPlayer, openAboutWindow, openResumeWindow, openFileManager, setBackground]);
 
-  // Desktop Parallax Effect
+  // ── Desktop parallax ──────────────────────────────────────────────────────
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
+    const onMouseMove = (e: MouseEvent) => {
       if (!backgroundRef.current) return;
       const x = (window.innerWidth / 2 - e.clientX) / 50;
       const y = (window.innerHeight / 2 - e.clientY) / 50;
       backgroundRef.current.style.transform = `scale(1.05) translate(${x}px, ${y}px)`;
     };
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mousemove", onMouseMove);
+    return () => window.removeEventListener("mousemove", onMouseMove);
   }, []);
 
+  // ── Open default terminal on first load ───────────────────────────────────
   useEffect(() => {
-    setMounted(true);
+    openWindow({
+      id: "terminal-default",
+      title: "Terminal",
+      component: "terminal",
+      x: 100,
+      y: 100,
+      width: DEFAULT_SIZES.terminal.width,
+      height: DEFAULT_SIZES.terminal.height,
+    });
+    // Only run once
+    // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally run once
   }, []);
+
+  useEffect(() => setMounted(true), []);
 
   if (!mounted) return null;
 
+  const windowList = Object.values(windows);
+
   return (
     <AudioVisualizerProvider>
-      <ThemeProvider>
-        <WobbleProvider>
-          <WindowManager>
-            {isBooting && <BootScreen onComplete={() => setIsBooting(false)} />}
+      <AchievementProvider>
+        <ThemeProvider>
+          <WobbleProvider>
+            <WindowManager>
+              {isBooting && <BootScreen onComplete={() => setIsBooting(false)} />}
 
             <div
               ref={clientRef}
               className="relative w-screen h-screen overflow-hidden bg-background"
             >
-              {/* Background */}
+              {/* ── Background ─────────────────────────────────────────── */}
               <div
                 ref={backgroundRef}
                 className="absolute inset-0 transition-transform duration-75 ease-out will-change-transform scale-105"
@@ -461,7 +339,7 @@ export const Client: React.FC = () => {
                     loop
                     muted
                     playsInline
-                    className="absolute inset-0 w-full h-full object-cover transition-all duration-500"
+                    className="absolute inset-0 w-full h-full object-cover"
                     style={{ filter: "brightness(0.8)" }}
                   >
                     <source src={currentBackground} type="video/mp4" />
@@ -469,14 +347,12 @@ export const Client: React.FC = () => {
                 ) : (
                   <div
                     className="absolute inset-0 bg-cover bg-center transition-all duration-500"
-                    style={{
-                      backgroundImage: `url('${currentBackground}')`,
-                    }}
+                    style={{ backgroundImage: `url('${currentBackground}')` }}
                   />
                 )}
               </div>
 
-              {/* Rain Overlay */}
+              {/* ── Rain Overlay ────────────────────────────────────────── */}
               {isRaining && (
                 <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
                   <div
@@ -485,15 +361,13 @@ export const Client: React.FC = () => {
                       backgroundImage:
                         "url('https://media.giphy.com/media/Il9f7ZhytEiI0/giphy.gif')",
                       backgroundSize: "cover",
-                      backgroundPosition: "center",
-                      backgroundRepeat: "no-repeat",
                     }}
                   />
                   <div className="absolute inset-0 bg-[#1e1e2e]/20 mix-blend-multiply" />
                 </div>
               )}
 
-              {/* Easter Egg: Draggable Coffees */}
+              {/* ── Easter Egg: Draggable Coffees ───────────────────────── */}
               {coffees.map((coffee) => (
                 <motion.div
                   key={coffee.id}
@@ -514,13 +388,13 @@ export const Client: React.FC = () => {
                 </motion.div>
               ))}
 
-              {/* Desktop Icons */}
+              {/* ── Desktop Icons ────────────────────────────────────────── */}
               <div className="absolute inset-x-8 inset-y-16 pointer-events-none">
                 <div className="pointer-events-auto h-full flex flex-col gap-8 flex-wrap content-start">
                   <DesktopIcon
                     icon={<TerminalIcon size={24} />}
                     label="Terminal"
-                    onClick={() => bringToFront("terminal-1")}
+                    onClick={createTerminal}
                     x={0}
                     y={0}
                   />
@@ -562,192 +436,31 @@ export const Client: React.FC = () => {
                 </div>
               </div>
 
-              {/* Windows */}
-              {windows.map((window) => {
-                if (window.type === "terminal") {
-                  return (
-                    <Window
-                      key={window.id}
-                      id={window.id}
-                      title={window.title}
-                      zIndex={window.zIndex}
-                      initialX={window.initialX}
-                      initialY={window.initialY}
-                      initialWidth={600}
-                      initialHeight={400}
-                      onClose={() => closeWindow(window.id)}
-                      onFocus={() => bringToFront(window.id)}
-                      showDate={true}
-                    >
-                      <Terminal className="h-full" />
-                    </Window>
-                  );
-                }
-                if (window.type === "music") {
-                  return (
-                    <Window
-                      key={window.id}
-                      id={window.id}
-                      title={window.title}
-                      zIndex={window.zIndex}
-                      initialX={window.initialX}
-                      initialY={window.initialY}
-                      initialWidth={400}
-                      initialHeight={550}
-                      onClose={() => closeWindow(window.id)}
-                      onFocus={() => bringToFront(window.id)}
-                      showDate={false}
-                    >
-                      <MusicPlayer className="h-full" />
-                    </Window>
-                  );
-                }
-                if (window.type === "game") {
-                  const GameComponent =
-                    window.gameId === "tetris"
-                      ? TetrisGame
-                      : window.gameId === "snake"
-                        ? SnakeGame
-                        : null;
+              {/* ── Windows (rendered from Zustand store) ───────────────── */}
+              {windowList.map((win) => (
+                <Window key={win.id} id={win.id}>
+                  <AppContent
+                    component={win.component}
+                    meta={win.meta}
+                    backgrounds={backgrounds}
+                    currentBackground={currentBackground}
+                    onSelectBackground={handleSetBackground}
+                  />
+                </Window>
+              ))}
 
-                  return (
-                    <Window
-                      key={window.id}
-                      id={window.id}
-                      title={window.title}
-                      zIndex={window.zIndex}
-                      initialX={window.initialX}
-                      initialY={window.initialY}
-                      initialWidth={window.gameId === "tetris" ? 450 : 500}
-                      initialHeight={window.gameId === "tetris" ? 620 : 500}
-                      onClose={() => closeWindow(window.id)}
-                      onFocus={() => bringToFront(window.id)}
-                      showDate={false}
-                    >
-                      {GameComponent ? (
-                        <GameComponent className="h-full" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-gray-800">
-                          <div className="text-center">
-                            <div className="text-4xl mb-4">
-                              {window.gameId === "flappy-bird" && "🐦"}
-                              {window.gameId === "mario" && "🍄"}
-                              {window.gameId === "chess" && "♟️"}
-                            </div>
-                            <h2 className="text-2xl font-bold text-text mb-3">
-                              {window.title}
-                            </h2>
-                            <p className="text-text/70 mb-4">Coming soon!</p>
-                          </div>
-                        </div>
-                      )}
-                    </Window>
-                  );
-                }
-                if (window.type === "backgroundSelector") {
-                  return (
-                    <Window
-                      key={window.id}
-                      id={window.id}
-                      title={window.title}
-                      zIndex={window.zIndex}
-                      initialX={window.initialX}
-                      initialY={window.initialY}
-                      initialWidth={500}
-                      initialHeight={400}
-                      onClose={() => closeWindow(window.id)}
-                      onFocus={() => bringToFront(window.id)}
-                      showDate={false}
-                    >
-                      <BackgroundSelector
-                        backgrounds={backgrounds}
-                        currentBackground={currentBackground}
-                        onSelect={setBackground}
-                      />
-                    </Window>
-                  );
-                }
-                return null;
-              })}
-
-              {/* About window type rendering */}
-              {windows
-                .filter((w) => w.type === "about")
-                .map((window) => (
-                  <Window
-                    key={window.id}
-                    id={window.id}
-                    title={window.title}
-                    zIndex={window.zIndex}
-                    initialX={window.initialX}
-                    initialY={window.initialY}
-                    initialWidth={480}
-                    initialHeight={600}
-                    onClose={() => closeWindow(window.id)}
-                    onFocus={() => bringToFront(window.id)}
-                    showDate={false}
-                  >
-                    <AboutWindow className="h-full" />
-                  </Window>
-                ))}
-
-              {/* Resume window type rendering */}
-              {windows
-                .filter((w) => w.type === "resume")
-                .map((window) => (
-                  <Window
-                    key={window.id}
-                    id={window.id}
-                    title={window.title}
-                    zIndex={window.zIndex}
-                    initialX={window.initialX}
-                    initialY={window.initialY}
-                    initialWidth={520}
-                    initialHeight={650}
-                    onClose={() => closeWindow(window.id)}
-                    onFocus={() => bringToFront(window.id)}
-                    showDate={false}
-                  >
-                    <ResumeViewer className="h-full" />
-                  </Window>
-                ))}
-
-              {/* File Manager window type rendering */}
-              {windows
-                .filter((w) => w.type === "files")
-                .map((window) => (
-                  <Window
-                    key={window.id}
-                    id={window.id}
-                    title={window.title}
-                    zIndex={window.zIndex}
-                    initialX={window.initialX}
-                    initialY={window.initialY}
-                    initialWidth={800}
-                    initialHeight={550}
-                    onClose={() => closeWindow(window.id)}
-                    onFocus={() => bringToFront(window.id)}
-                    showDate={false}
-                  >
-                    <FileManager className="h-full" />
-                  </Window>
-                ))}
-
-              {/* Games Explorer Window */}
+              {/* ── Games Explorer ───────────────────────────────────────── */}
               <GamesExplorer
                 isOpen={gamesExplorerOpen}
-                zIndex={maxZIndex + 1}
                 onClose={() => setGamesExplorerOpen(false)}
                 onGameLaunch={handleGameLaunch}
               />
 
-              {/* Desktop UI Components */}
+              {/* ── Top Bar & Arch Menu ──────────────────────────────────── */}
               <TopBar
                 onArchClick={() => {
-                  setArchMenuOpen(!archMenuOpen);
-                  if (animationScope.current?.methods?.archButtonAnimation) {
-                    animationScope.current.methods.archButtonAnimation();
-                  }
+                  setArchMenuOpen((v) => !v);
+                  animationScope.current?.methods?.archButtonAnimation?.();
                 }}
                 onMusicOpen={openMusicPlayer}
                 onBackgroundChange={cycleBackground}
@@ -769,22 +482,11 @@ export const Client: React.FC = () => {
               />
 
               <AmbianceOverlay />
-
-              <style jsx global>{`
-              .loading-bar {
-                width: 30%;
-                animation: loading 2s infinite ease-in-out;
-              }
-              
-              @keyframes loading {
-                0% { transform: translateX(-100%); }
-                100% { transform: translateX(400%); }
-              }
-            `}</style>
             </div>
           </WindowManager>
         </WobbleProvider>
       </ThemeProvider>
+      </AchievementProvider>
     </AudioVisualizerProvider>
   );
 };

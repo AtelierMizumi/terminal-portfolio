@@ -4,24 +4,11 @@ import { runMatrixEffect } from "./terminal";
 // Track active effects for cleanup
 let activeMatrixEffect: (() => void) | null = null;
 
+import { PORTFOLIO } from "@/config/portfolio.config";
+
 // Function to get system information
 const getSystemInfo = () => {
-  return {
-    user: "thuanc177@cachyos",
-    os: "CachyOS x86_64",
-    host: "Nitro AN515-58",
-    kernel: "Linux 6.14.4-2-cachyos",
-    uptime: "3 hours, 8 mins",
-    packages: "1979 (pacman)",
-    shell: "fish 4.0.2",
-    displays: ["1920x1080 @ 100Hz [External]", "1920x1080 @ 144Hz [Built-in]"],
-    de: "KDE Plasma 6.3.4",
-    wm: "KWin (Wayland)",
-    cpu: "i5-12500H (16) @ 4.50 GHz",
-    gpu: "NVIDIA RTX 3050 Mobile / Intel Iris Xe",
-    memory: "13.79 GiB / 31.05 GiB (44%)",
-    locale: "en_US.UTF-8",
-  };
+  return PORTFOLIO.system;
 };
 
 // Define commands interface with xterm Terminal type
@@ -78,9 +65,6 @@ export const commands: Commands = {
     );
     terminal.writeln(
       "\x1b[1;36m║\x1b[0m  \x1b[1;33mopen\x1b[0m       Open app (music, games, files)  \x1b[1;36m║\x1b[0m",
-    );
-    terminal.writeln(
-      "\x1b[1;36m║\x1b[0m  \x1b[1;33mhistory\x1b[0m    Show command history             \x1b[1;36m║\x1b[0m",
     );
     terminal.writeln(
       "\x1b[1;36m║\x1b[0m  \x1b[1;33mdate\x1b[0m       Show current date and time      \x1b[1;36m║\x1b[0m",
@@ -142,34 +126,32 @@ export const commands: Commands = {
           "\x1b[1;36m  ┌──────────────────────────────────────┐\x1b[0m",
         );
         terminal.writeln(
-          "\x1b[1;36m  │\x1b[0m  \x1b[1;37mHi! I'm thuanc177 (AtelierMizumi)\x1b[0m \x1b[1;36m│\x1b[0m",
+          `\x1b[1;36m  │\x1b[0m  \x1b[1;37mHi! I'm ${PORTFOLIO.identity.username} (${PORTFOLIO.identity.displayName})\x1b[0m \x1b[1;36m│\x1b[0m`,
         );
         terminal.writeln(
           "\x1b[1;36m  └──────────────────────────────────────┘\x1b[0m",
         );
         terminal.writeln("");
-        terminal.writeln("  A Computer Science student at VKU, Vietnam.");
-        terminal.writeln("  Passionate about Linux ricing, custom keyboards,");
-        terminal.writeln(
-          "  embedded systems (ZMK firmware), and web development.",
-        );
+        
+        const bioLines = PORTFOLIO.identity.bio.match(/.{1,50}(\s|$)/g) || [];
+        bioLines.forEach(line => terminal.writeln(`  ${line.trim()}`));
+        
         terminal.writeln("");
-        terminal.writeln("  \x1b[1;33m🏔️\x1b[0m  Arch Linux / CachyOS user");
-        terminal.writeln("  \x1b[1;33m⌨️\x1b[0m  Custom keyboard enthusiast");
-        terminal.writeln("  \x1b[1;33m🎮\x1b[0m  MiSide & Genshin Impact fan");
-        terminal.writeln("  \x1b[1;33m🎵\x1b[0m  Lofi & ambient music lover");
+        PORTFOLIO.interests.forEach(interest => {
+          terminal.writeln(`  \x1b[1;33m${interest.emoji}\x1b[0m  ${interest.label}`);
+        });
         terminal.writeln("");
         break;
       case "contact.txt":
         terminal.writeln("");
         terminal.writeln("  \x1b[1;36mContact Information:\x1b[0m");
         terminal.writeln("  ─────────────────────────────");
-        terminal.writeln("  \x1b[1;33mEmail:\x1b[0m    contact@thuanc177.me");
+        terminal.writeln(`  \x1b[1;33mEmail:\x1b[0m    ${PORTFOLIO.contact.email}`);
         terminal.writeln(
-          "  \x1b[1;33mGitHub:\x1b[0m   github.com/AtelierMizumi",
+          `  \x1b[1;33mGitHub:\x1b[0m   ${PORTFOLIO.contact.githubUrl.replace('https://', '')}`,
         );
         terminal.writeln(
-          "  \x1b[1;33mBlog:\x1b[0m     ateliermizumi.github.io",
+          `  \x1b[1;33mBlog:\x1b[0m     ${PORTFOLIO.contact.blogUrl.replace('https://', '')}`,
         );
         terminal.writeln("");
         break;
@@ -201,33 +183,13 @@ export const commands: Commands = {
     terminal.writeln("\x1b[1;36m  My Projects\x1b[0m");
     terminal.writeln("  ═══════════════════════════════════════════════");
     terminal.writeln("");
-    terminal.writeln(
-      "  \x1b[1;33m1. Terminal Portfolio\x1b[0m \x1b[32m[active]\x1b[0m",
-    );
-    terminal.writeln(
-      "     Virtual desktop portfolio with Linux rice aesthetics",
-    );
-    terminal.writeln(
-      "     \x1b[90mNext.js • TypeScript • TailwindCSS • xterm.js\x1b[0m",
-    );
-    terminal.writeln("");
-    terminal.writeln("  \x1b[1;33m2. Personal Blog\x1b[0m");
-    terminal.writeln("     Technical blog powered by Jekyll + Chirpy theme");
-    terminal.writeln("     \x1b[90mJekyll • Ruby • GitHub Pages\x1b[0m");
-    terminal.writeln("     \x1b[34mhttps://ateliermizumi.github.io\x1b[0m");
-    terminal.writeln("");
-    terminal.writeln("  \x1b[1;33m3. NixOS KDE Config\x1b[0m");
-    terminal.writeln("     Personal NixOS + KDE Plasma configuration");
-    terminal.writeln("     \x1b[90mNix • NixOS • KDE Plasma\x1b[0m");
-    terminal.writeln("");
-    terminal.writeln("  \x1b[1;33m4. ZMK Firmware\x1b[0m");
-    terminal.writeln("     Custom ZMK firmware for split keyboards with OLED");
-    terminal.writeln("     \x1b[90mC • ZMK • Embedded Systems\x1b[0m");
-    terminal.writeln("");
-    terminal.writeln("  \x1b[1;33m5. GitHub Readme Stats\x1b[0m");
-    terminal.writeln("     Self-hosted instance on Vercel for profile widgets");
-    terminal.writeln("     \x1b[90mVercel • Node.js\x1b[0m");
-    terminal.writeln("");
+    PORTFOLIO.projects.forEach((proj, index) => {
+      terminal.writeln(`  \x1b[1;33m${index + 1}. ${proj.name}\x1b[0m ${proj.tag ? `\x1b[32m[${proj.tag}]\x1b[0m` : ""}`);
+      terminal.writeln(`     ${proj.desc}`);
+      terminal.writeln(`     \x1b[90m${proj.techStack}\x1b[0m`);
+      if (proj.url) terminal.writeln(`     \x1b[34m${proj.url}\x1b[0m`);
+      terminal.writeln("");
+    });
   },
 
   skills: async (terminal: Terminal) => {
@@ -235,23 +197,20 @@ export const commands: Commands = {
     terminal.writeln("\x1b[1;36m  Technical Skills\x1b[0m");
     terminal.writeln("  ═══════════════════════════════════════════════");
     terminal.writeln("");
-    terminal.writeln("  \x1b[1;33mLanguages:\x1b[0m");
-    terminal.writeln(
-      "    TypeScript • JavaScript • Python • C/C++ • Nix • Rust",
-    );
-    terminal.writeln("");
-    terminal.writeln("  \x1b[1;33mFrontend:\x1b[0m");
-    terminal.writeln("    React • Next.js • TailwindCSS • HTML/CSS");
-    terminal.writeln("");
-    terminal.writeln("  \x1b[1;33mBackend & Tools:\x1b[0m");
-    terminal.writeln("    Node.js • Git • Docker • Linux • NixOS");
-    terminal.writeln("");
-    terminal.writeln("  \x1b[1;33mEmbedded:\x1b[0m");
-    terminal.writeln("    ZMK Firmware • Custom Keyboards • OLED Displays");
-    terminal.writeln("");
-    terminal.writeln("  \x1b[1;33mOS & Environment:\x1b[0m");
-    terminal.writeln("    CachyOS (Arch) • NixOS • KDE Plasma • Wayland");
-    terminal.writeln("");
+    
+    const categories = [
+      { label: "Languages", data: PORTFOLIO.skills.languages },
+      { label: "Frontend", data: PORTFOLIO.skills.frontend },
+      { label: "Backend & Tools", data: PORTFOLIO.skills.backend },
+      { label: "Embedded", data: PORTFOLIO.skills.embedded },
+      { label: "OS & Environment", data: PORTFOLIO.skills.osEnv },
+    ];
+
+    categories.forEach(cat => {
+      terminal.writeln(`  \x1b[1;33m${cat.label}:\x1b[0m`);
+      terminal.writeln(`    ${cat.data.join(" • ")}`);
+      terminal.writeln("");
+    });
   },
 
   contact: async (terminal: Terminal) => {
@@ -405,7 +364,7 @@ export const commands: Commands = {
 
   // Show current user
   whoami: async (terminal: Terminal) => {
-    terminal.writeln("thuanc177");
+    terminal.writeln(PORTFOLIO.identity.username);
   },
 
   // System information
@@ -418,11 +377,6 @@ export const commands: Commands = {
   },
 
   // Command history (placeholder — actual history is managed by Terminal.tsx)
-  history: async (terminal: Terminal) => {
-    terminal.writeln("  Command history is managed by the terminal.");
-    terminal.writeln("  Use ↑/↓ arrow keys to navigate through history.");
-  },
-
   // Easter Eggs
   coffee: async (terminal: Terminal) => {
     terminal.writeln("\r\n  \x1b[1;33mEnjoy your coffee! ☕\x1b[0m");

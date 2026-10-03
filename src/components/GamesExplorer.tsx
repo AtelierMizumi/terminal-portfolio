@@ -1,6 +1,7 @@
 import { animate } from "animejs";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { useWindowStore } from "@/store/windowStore";
 import { Window } from "./WindowManager";
 
 interface GameItem {
@@ -13,10 +14,11 @@ interface GameItem {
 
 interface GamesExplorerProps {
   isOpen: boolean;
-  zIndex: number;
   onClose: () => void;
   onGameLaunch?: (game: GameItem) => void;
 }
+
+const WINDOW_ID = "games-explorer";
 
 const GAMES_LIST: GameItem[] = [
   {
@@ -58,29 +60,41 @@ const GAMES_LIST: GameItem[] = [
 
 export const GamesExplorer: React.FC<GamesExplorerProps> = ({
   isOpen,
-  zIndex,
   onClose,
   onGameLaunch,
 }) => {
   const [selectedGame, setSelectedGame] = useState<GameItem | null>(null);
   const explorerRef = useRef<HTMLDivElement>(null);
 
+  const openWindow = useWindowStore((s) => s.openWindow);
+  const closeWindow = useWindowStore((s) => s.closeWindow);
+  const windowExists = useWindowStore((s) => !!s.windows[WINDOW_ID]);
+
+  // Sync open/close with the Zustand store
+  useEffect(() => {
+    if (isOpen && !windowExists) {
+      openWindow({
+        id: WINDOW_ID,
+        title: "Games Explorer",
+        component: "game",
+        x: 100,
+        y: 100,
+        width: 600,
+        height: 420,
+        isResizable: true,
+        isMinimizable: true,
+        isMaximizable: true,
+        meta: { isExplorer: true },
+      });
+    } else if (!isOpen && windowExists) {
+      closeWindow(WINDOW_ID);
+    }
+  }, [isOpen, windowExists, openWindow, closeWindow]);
+
   // Reset selection when closing
   useEffect(() => {
-    if (!isOpen) {
-      setSelectedGame(null);
-    }
+    if (!isOpen) setSelectedGame(null);
   }, [isOpen]);
-
-  const handleGameClick = (game: GameItem) => {
-    setSelectedGame(game);
-  };
-
-  const handleGameDoubleClick = (game: GameItem) => {
-    if (onGameLaunch) {
-      onGameLaunch(game);
-    }
-  };
 
   const handleLaunchGame = () => {
     if (selectedGame && onGameLaunch) {
@@ -88,43 +102,10 @@ export const GamesExplorer: React.FC<GamesExplorerProps> = ({
     }
   };
 
-  useEffect(() => {
-    if (isOpen && explorerRef.current) {
-      animate(explorerRef.current, {
-        translateY: [-20, 0],
-        opacity: [0, 1],
-        duration: 300,
-        easing: "easeOutQuad",
-      });
-    }
-  }, [isOpen]);
-
   if (!isOpen) return null;
 
   return (
-    <Window
-      id="games-explorer"
-      title="Games Explorer"
-      zIndex={zIndex}
-      initialX={100}
-      initialY={100}
-      initialWidth={600}
-      initialHeight={400}
-      onClose={() => {
-        if (explorerRef.current) {
-          animate(explorerRef.current, {
-            opacity: [1, 0],
-            translateY: [0, -20],
-            duration: 200,
-            easing: "easeOutQuad",
-            complete: onClose,
-          });
-        } else {
-          onClose();
-        }
-      }}
-      showDate={true}
-    >
+    <Window id={WINDOW_ID}>
       <div ref={explorerRef} className="flex h-full">
         {/* Left sidebar */}
         <div className="w-1/4 border-r border-gray-700 p-3">
@@ -163,8 +144,9 @@ export const GamesExplorer: React.FC<GamesExplorerProps> = ({
                     ? "border-blue-500 bg-gray-700/70"
                     : "border-gray-700 hover:border-gray-500 hover:bg-gray-700/30"
                 }`}
-                onClick={() => handleGameClick(game)}
-                onDoubleClick={() => handleGameDoubleClick(game)}
+                onClick={() => setSelectedGame(game)}
+                onDoubleClick={() => onGameLaunch?.(game)}
+                onKeyDown={(e) => e.key === "Enter" && onGameLaunch?.(game)}
                 onMouseEnter={(e) => {
                   animate(e.currentTarget, {
                     scale: 1.05,
@@ -196,6 +178,7 @@ export const GamesExplorer: React.FC<GamesExplorerProps> = ({
           {selectedGame && (
             <div className="mt-4 flex justify-end">
               <button
+                type="button"
                 className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
                 onClick={handleLaunchGame}
               >

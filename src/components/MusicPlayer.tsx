@@ -127,7 +127,7 @@ const MusicPlayer: React.FC<MusicPlayerProps> = ({ className }) => {
                   If you believe your copyrighted work has been used without
                   permission, please contact us with the required information.
                 </p>
-                <p>Send DMCA notices to: [contact email]</p>
+                <p>Send DMCA notices to: contact@thuanc177.me</p>
               </div>
             </div>
             <button
@@ -210,7 +210,7 @@ const MusicPlayer: React.FC<MusicPlayerProps> = ({ className }) => {
               <li>Statement of good faith belief</li>
               <li>Statement of accuracy under penalty of perjury</li>
             </ul>
-            <p>Send DMCA notices to: [contact email]</p>
+            <p>Send DMCA notices to: contact@thuanc177.me</p>
           </div>
         </details>
       </div>

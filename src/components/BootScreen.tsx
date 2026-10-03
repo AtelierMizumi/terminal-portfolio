@@ -105,9 +105,9 @@ const BootScreen: React.FC<BootScreenProps> = ({ onComplete }) => {
 
         {/* Text lines container */}
         <div className={`relative z-10 ${isGlitching ? "animate-pulse" : ""}`}>
-          {lines.map((line) => (
+          {lines.map((line, index) => (
             <div
-              key={line}
+              key={`boot-line-${index}`}
               className="leading-relaxed drop-shadow-[0_0_2px_rgba(0,255,0,0.8)]"
             >
               {line || " "}

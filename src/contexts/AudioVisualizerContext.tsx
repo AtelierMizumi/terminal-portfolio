@@ -18,43 +18,9 @@ export interface Song {
   cover?: string;
 }
 
-export const DEMO_SONGS: Song[] = [
-  {
-    id: "1",
-    name: "Chill Lofi Track 1",
-    artist: "Unknown Artist",
-    path: "/music/makencat-ambient-mila.mp3",
-    cover: "/music/covers/makencat-ambient-mila.png",
-  },
-  {
-    id: "2",
-    name: "Ambient Vibes",
-    artist: "Unknown Artist",
-    path: "/music/makencat-ambient-firstday.mp3",
-    cover: "/music/covers/default-cover.jpg",
-  },
-  {
-    id: "3",
-    name: "Electronic Beat",
-    artist: "Unknown Artist",
-    path: "/music/makencat-dancecap-1.mp3",
-    cover: "/music/covers/cappie.jpg",
-  },
-  {
-    id: "4",
-    name: "Dance Groove",
-    artist: "Unknown Artist",
-    path: "/music/makencat-dancecap-2.mp3",
-    cover: "/music/covers/cappie.jpg",
-  },
-  {
-    id: "5",
-    name: "Relaxing Melody",
-    artist: "Unknown Artist",
-    path: "/music/makencat-ambient-reallife.mp3",
-    cover: "/music/covers/default-cover.jpg",
-  },
-];
+import { SONGS } from "@/config/songs.config";
+
+export const DEMO_SONGS: Song[] = SONGS;
 
 interface AudioContextType {
   analyser: AnalyserNode | null;

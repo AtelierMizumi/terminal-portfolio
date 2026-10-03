@@ -394,7 +394,7 @@ const Terminal: React.FC<TerminalProps> = ({ className = "" }) => {
 
     // Get any resize handles from parent containers
     const resizeHandles = document.querySelectorAll(
-      ".absolute.bottom-0.right-0.w-4.h-4.cursor-se-resize",
+      "[data-resize-handle]",
     );
 
     for (const handle of resizeHandles) {
