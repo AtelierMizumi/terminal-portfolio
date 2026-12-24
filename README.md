@@ -32,7 +32,7 @@ Open <http://localhost:3000>.
 
 Built with Next.js, TypeScript, Tailwind CSS, xterm.js and Framer Motion.
 
-My current site is [minhthuan.dev](https://minhthuan.dev/). This one is no longer deployed.
+My current site is [minhthuan.dev](https://minhthuan.dev/). The old deployment of this one is offline.
 
 ## License
 
