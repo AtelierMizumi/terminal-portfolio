@@ -2,7 +2,7 @@
 
 A portfolio website that behaves like a small Linux desktop: a terminal that takes commands, windows you can drag and resize, and a few games.
 
-![Desktop with a terminal window running fastfetch](public/screenshot.jpg)
+![The portfolio desktop with a terminal window showing the help listing](public/screenshot.jpg)
 
 - **A terminal** with `help`, `about`, `projects`, `ls`, `cat`, `fastfetch`, `cmatrix` and more
 - **Windows** that move, resize, minimise and wobble
